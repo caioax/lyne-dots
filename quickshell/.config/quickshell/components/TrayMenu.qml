@@ -52,8 +52,15 @@ PanelWindow {
     color: "transparent"
     implicitWidth: cardWidth + Config.shadowPad * 2
     implicitHeight: cardHeight + Config.shadowPad + barRoom
+    // The card's unscaled rect, not `item: card`: an item region is mapped
+    // through the open animation's scale (0.9) and only rebuilt on geometry
+    // changes, so it could stay 10% short and clicks on the bottom rows
+    // (Quit) fell through to the window below, clearing the focus grab
     mask: Region {
-        item: card
+        x: card.x
+        y: card.y
+        width: card.width
+        height: card.height
     }
 
     WlrLayershell.namespace: "qs_modules"
