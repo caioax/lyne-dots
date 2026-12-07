@@ -18,7 +18,7 @@ One theme follows the bar, terminal, editor, GTK/Qt apps, Hyprland and Zen Brows
 
 </div>
 
-https://github.com/user-attachments/assets/63b3c7d6-250e-4c3f-8eb5-343068b08e5a
+https://github.com/user-attachments/assets/2af45d15-e9e0-489d-8346-630e7cb265b6
 
 <div align="center">
 
@@ -77,105 +77,63 @@ Every question first, then an unattended install with a progress bar. `lyne upda
 
 ## Gallery
 
+One shell, six setups. Each one is a few changes in Settings: bar template and position, font, opacity, corner radius, gaps and borders, and the style of the launcher, the lock screen and every bar module.
+
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/desktop.webp" alt="Desktop"></td>
-<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/launcher.webp" alt="Launcher"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/docked-tokyonight.webp" alt="Tokyo Night"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/floating-rose-pine.webp" alt="Rose Pine"></td>
 </tr>
 <tr>
-<td align="center"><sub>Desktop: kitty, Neovim and fastfetch in Tokyo Night</sub></td>
-<td align="center"><sub>Launcher: apps, actions (<code>&gt;</code>) and a calculator (<code>=</code>)</sub></td>
+<td align="center"><sub>Tokyo Night: docked bar with corners, CaskaydiaCove, Dashboard › Media</sub></td>
+<td align="center"><sub>Rose Pine: floating bar at the bottom, JetBrains Mono, rounder corners, the launcher's calculator</sub></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/dashboard.webp" alt="Dashboard overview"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/dashboard-media.webp" alt="Dashboard media"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/islands-catppuccin-mocha.webp" alt="Catppuccin Mocha"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/square-gruvbox.webp" alt="Gruvbox"></td>
 </tr>
 <tr>
-<td align="center"><sub>Dashboard: clock, weather, calendar with holidays, resources, player</sub></td>
-<td align="center"><sub>Media tab: cava ring, synced lyrics, a dancing GIF</sub></td>
+<td align="center"><sub>Catppuccin Mocha: islands bar, Iosevka, 75% opacity, thicker borders, Quick Settings</sub></td>
+<td align="center"><sub>Gruvbox: docked bar at the bottom, Mononoki, no gaps or rounding, notifications</sub></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/dashboard-system.webp" alt="Dashboard system"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/dashboard-weather.webp" alt="Dashboard weather"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/floating-catppuccin-latte.webp" alt="Catppuccin Latte"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/shell/lock-mono.webp" alt="Mono"></td>
 </tr>
 <tr>
-<td align="center"><sub>System tab: CPU, GPU, memory, storage and network</sub></td>
-<td align="center"><sub>Weather tab: next 24 hours and 7 days (Open-Meteo)</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/quick-settings.webp" alt="Quick Settings"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/notifications.webp" alt="Notifications"></td>
-</tr>
-<tr>
-<td align="center"><sub>Quick Settings: toggles, audio and notification history</sub></td>
-<td align="center"><sub>Notifications with actions and inline replies</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/clipboard.webp" alt="Clipboard"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/screenshot.webp" alt="Screenshot tool"></td>
-</tr>
-<tr>
-<td align="center"><sub>Clipboard history with image thumbnails and color swatches</sub></td>
-<td align="center"><sub>Screenshots: region, window or screen; edit, copy text (OCR)</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/color-picker.webp" alt="Color picker"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/lock.webp" alt="Lock screen"></td>
-</tr>
-<tr>
-<td align="center"><sub>Color picker with a magnifier and hex / rgb / hsl</sub></td>
-<td align="center"><sub>Lock screen with the player and power buttons</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/power.webp" alt="Power menu"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/settings-osd.webp" alt="OSD settings"></td>
-</tr>
-<tr>
-<td align="center"><sub>Power menu with a key for each action</sub></td>
-<td align="center"><sub>OSD styles, previewed in Settings</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/settings-theme.webp" alt="Theme settings"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/settings-creator.webp" alt="Theme creator"></td>
-</tr>
-<tr>
-<td align="center"><sub>Settings › Theme: presets, Material You, light or dark</sub></td>
-<td align="center"><sub>Theme creator with an OKLCH picker and a live preview</sub></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/settings-bar.webp" alt="Bar settings"></td>
-<td><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/settings-wallpaper.webp" alt="Wallpaper settings"></td>
-</tr>
-<tr>
-<td align="center"><sub>Bar templates: docked, docked corners, floating, islands</sub></td>
-<td align="center"><sub>Wallpaper library with favorites and per-theme wallpapers</sub></td>
+<td align="center"><sub>Catppuccin Latte: floating bar, Dashboard › Weather</sub></td>
+<td align="center"><sub>Mono: islands bar at the bottom, the lock screen's cards style</sub></td>
 </tr>
 </table>
 
 ## Themes
 
-Switch from Settings › Theme, the Quick Settings palette button or `lyne theme set <name>`. Each theme brings its own generated wallpaper.
+Switch from Settings › Theme, the Quick Settings palette button or `lyne theme set <name>`. Each theme brings its own generated wallpaper; the shots here use wallpapers from the community (see [Credits](#credits)).
 
 <table>
 <tr>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/tokyonight.webp" alt="Tokyo Night"><br><sub>Tokyo Night</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/catppuccin-mocha.webp" alt="Catppuccin Mocha"><br><sub>Catppuccin Mocha</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/dracula.webp" alt="Dracula"><br><sub>Dracula</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/gruvbox.webp" alt="Gruvbox Dark"><br><sub>Gruvbox Dark</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/tokyonight.webp" alt="Tokyo Night"><br><sub>Tokyo Night</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/catppuccin-mocha.webp" alt="Catppuccin Mocha"><br><sub>Catppuccin Mocha</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/dracula.webp" alt="Dracula"><br><sub>Dracula</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/gruvbox.webp" alt="Gruvbox Dark"><br><sub>Gruvbox Dark</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/nord.webp" alt="Nord"><br><sub>Nord</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/rose-pine.webp" alt="Rose Pine"><br><sub>Rose Pine</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/tokyonight-light.webp" alt="Tokyo Night Day"><br><sub>Tokyo Night Day</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/catppuccin-latte.webp" alt="Catppuccin Latte"><br><sub>Catppuccin Latte</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/nord.webp" alt="Nord"><br><sub>Nord</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/rose-pine.webp" alt="Rose Pine"><br><sub>Rose Pine</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/mono.webp" alt="Mono"><br><sub>Mono</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/tokyonight-light.webp" alt="Tokyo Night Day"><br><sub>Tokyo Night Day</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/gruvbox-light.webp" alt="Gruvbox Light"><br><sub>Gruvbox Light</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/nord-light.webp" alt="Nord Light"><br><sub>Nord Light</sub></td>
-<td align="center"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/rose-pine-dawn.webp" alt="Rose Pine Dawn"><br><sub>Rose Pine Dawn</sub></td>
-<td align="center" valign="middle"><b>+ Material You</b><br><sub>colors from your wallpaper<br>(<code>lyne theme auto</code>)</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/catppuccin-latte.webp" alt="Catppuccin Latte"><br><sub>Catppuccin Latte</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/gruvbox-light.webp" alt="Gruvbox Light"><br><sub>Gruvbox Light</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/nord-light.webp" alt="Nord Light"><br><sub>Nord Light</sub></td>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/rose-pine-dawn.webp" alt="Rose Pine Dawn"><br><sub>Rose Pine Dawn</sub></td>
 </tr>
-</table>
+<tr>
+<td align="center" width="25%"><img src="https://raw.githubusercontent.com/caioax/lyne-dots/media/readme/themes/mono-light.webp" alt="Mono Light"><br><sub>Mono Light</sub></td>
+<td align="center" valign="middle" width="25%"><b>+ Material You</b><br><sub>colors from your wallpaper<br>(<code>lyne theme auto</code>)</sub></td>
+</tr>
+
 
 A theme sets the colors of:
 
@@ -422,6 +380,7 @@ Partial translations work (untranslated strings show in English). [i18n/README.m
 - [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell): inspiration for the installer's TUI layout and its questions before installing
 - [Quickshell](https://quickshell.org), [Hyprland](https://hypr.land), [matugen](https://github.com/InioX/matugen), [awww](https://codeberg.org/LGFae/awww), [cliphist](https://github.com/sentriz/cliphist), [cava](https://github.com/karlstav/cava), [tesseract](https://github.com/tesseract-ocr/tesseract)
 - Weather from [Open-Meteo](https://open-meteo.com); lyrics from [LRCLIB](https://lrclib.net) and NetEase
+- Wallpapers in the screenshots: [rose-pine/wallpapers](https://github.com/rose-pine/wallpapers), [dracula/wallpaper](https://github.com/dracula/wallpaper), [orangci/walls-catppuccin-mocha](https://github.com/orangci/walls-catppuccin-mocha), [linuxdotexe/nordic-wallpapers](https://github.com/linuxdotexe/nordic-wallpapers), [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers), [D3Ext/aesthetic-wallpapers](https://github.com/D3Ext/aesthetic-wallpapers), [FrenzyExists/wallpapers](https://github.com/FrenzyExists/wallpapers), [dharmx/walls](https://github.com/dharmx/walls); all credit to their artists
 
 ## Support
 
