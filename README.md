@@ -12,9 +12,9 @@
 # lyne-dots
 
 **A Hyprland desktop for Arch Linux, with a Quickshell shell you set up from its own Settings app.**<br>
-One theme follows the bar, terminal, editor, GTK/Qt apps, Hyprland and Zen Browser.
+One theme follows the bar, terminal, editor, GTK/Qt apps, Hyprland, Zen Browser and the login screen.
 
-[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)](https://archlinux.org) [![Hyprland](https://img.shields.io/badge/Hyprland-0.56-58E1FF?style=flat-square&logo=hyprland&logoColor=white)](https://hypr.land) [![Quickshell](https://img.shields.io/badge/Quickshell-QML-7aa2f7?style=flat-square)](https://quickshell.org) [![License](https://img.shields.io/github/license/caioax/lyne-dots?style=flat-square&color=bb9af7)](LICENSE) [![Last commit](https://img.shields.io/github/last-commit/caioax/lyne-dots?style=flat-square&color=9ece6a)](https://github.com/caioax/lyne-dots/commits) [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-f7768e?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/caioax)
+[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white)](https://archlinux.org) [![Hyprland](https://img.shields.io/badge/Hyprland-0.57-58E1FF?style=flat-square&logo=hyprland&logoColor=white)](https://hypr.land) [![Quickshell](https://img.shields.io/badge/Quickshell-QML-7aa2f7?style=flat-square)](https://quickshell.org) [![License](https://img.shields.io/github/license/caioax/lyne-dots?style=flat-square&color=bb9af7)](LICENSE) [![Last commit](https://img.shields.io/github/last-commit/caioax/lyne-dots?style=flat-square&color=9ece6a)](https://github.com/caioax/lyne-dots/commits) [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-f7768e?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/caioax)
 
 </div>
 
@@ -37,13 +37,13 @@ curl -fsSL https://caioax.github.io/lyne-dots/install | bash
 <td width="33%" valign="top">
 
 **A Settings app for everything**<br>
-27 pages: appearance, bar, launcher, dashboard, lock screen, monitors, GPUs, workspaces, keybinds, autostart. Searchable, applied live, no config files to edit.
+30 pages: appearance, bar, launcher, dashboard, lock screen, monitors, GPUs, workspaces, keybinds, autostart. Searchable, applied live, in English or Português (Brasil). No config files to edit.
 
 </td>
 <td width="33%" valign="top">
 
 **Themes that reach every app**<br>
-11 presets plus Material You from the wallpaper. Switching fades the shell and Hyprland's borders and recolors kitty, Neovim, GTK/Qt and Zen Browser.
+13 presets plus Material You from the wallpaper. Switching fades the shell and Hyprland's borders and recolors kitty, Neovim, GTK/Qt apps, icons, Zen Browser and the login screen.
 
 </td>
 <td width="33%" valign="top">
@@ -57,9 +57,23 @@ Start from a color, a wallpaper or another theme; an OKLCH picker and a live pre
 <td valign="top">
 
 **A shell with templates**<br>
-Bar, launcher, Quick Settings, OSD, lock screen and power menu each come in several styles, previewed in Settings before you pick one.
+Bar, launcher, Quick Settings, OSD, lock screen and power menu each come in several styles, previewed in Settings before you pick one. Fonts, opacity, radius, shadows and gaps are yours too.
 
 </td>
+<td valign="top">
+
+**Wallpapers, still or moving**<br>
+Images or videos (mp4, webm, mkv) with a frame rate cap and a pause on battery. A library with favorites, renaming and folder imports, and a picker on <kbd>Super</kbd> + <kbd>B</kbd>.
+
+</td>
+<td valign="top">
+
+**Dashboard and notifications**<br>
+Calendar, weather, system stats and a player with synced lyrics, one swipe apart. A bell in the bar keeps the history, one card per conversation, with do not disturb.
+
+</td>
+</tr>
+<tr>
 <td valign="top">
 
 **Monitors and workspaces**<br>
@@ -68,8 +82,14 @@ Drag monitors on a map with a keep-or-revert timer, give each monitor its own wo
 </td>
 <td valign="top">
 
-**A guided installer and a CLI**<br>
-Every question first, then an unattended install with a progress bar. `lyne update` pulls, syncs your settings and runs migrations.
+**Neovim and tmux per project**<br>
+Files you open from any terminal go to the project's one Neovim, and tmux keeps a session per project. Space shows the keys that follow; <code>&lt;leader&gt;fk</code> searches every shortcut.
+
+</td>
+<td valign="top">
+
+**Install once, then update**<br>
+Every question first, then an unattended install with a progress bar. <code>lyne update</code> pulls, syncs your settings and runs migrations; the shell tells you when a release is out and shows what's new.
 
 </td>
 </tr>
@@ -143,8 +163,10 @@ A theme sets the colors of:
 | Hyprland | Active and inactive borders, shadow (faded too) |
 | kitty | Terminal palette, cursor, tabs |
 | Neovim | The `lyne` colorscheme, sent to running instances |
+| Icons | The icon theme's dark or light variant |
 | GTK / Qt / KDE apps | Colors and light or dark variant |
 | Zen Browser | Toolbars, tabs and menus (`lyne zen enable`) |
+| Login screen | lyne-sddm's colors and wallpaper (`lyne sddm install`) |
 | Wallpaper | The theme's wallpaper (optional) |
 
 Keeping your own kitty or Neovim config (installed without the terminal or editor category)? The shell still writes the colors for them:
@@ -165,8 +187,9 @@ It clones the repo into `~/.lyne-dots` (installing `git` if needed) at the lates
 The installer asks everything first:
 
 1. **Packages:** pick categories (core, terminal, editor, apps, utils, fonts, quickshell, theming). The shell's own files (Hyprland, Quickshell, `~/.local/`) are always linked; **terminal** also links the kitty, Zsh, tmux and fastfetch configs, **editor** the Neovim one and **theming** the GTK, Qt and KDE ones. Leave a category out and your configs for it stay as they are.
-2. **Graphics:** the GPUs it found; for NVIDIA, the driver (open or 580xx, optionally 32-bit) and its environment. Which GPU renders stays automatic (Settings › Graphics changes it).
-3. **Reboot** when done, then a review screen with the packages to link and every file of yours that will be replaced.
+2. **Graphics:** the GPUs it found; for NVIDIA, the driver (open or 580xx, optionally 32-bit) and its environment. Which GPU renders stays automatic (Settings › Hyprland › Graphics changes it).
+3. **Login screen:** where SDDM is the display manager, whether to install the lyne-sddm theme, which follows your theme and wallpaper.
+4. **Reboot** when done, then a review screen with the packages to link and every file of yours that will be replaced.
 
 After the sudo password (asked once, kept alive), it installs without further questions, with a progress bar and the latest output. Files it replaces go to `~/.lyne-dots-backup/<date>/`; the full log is in `~/.cache/lyne/install-<date>.log`. Changed your mind later? `lyne link nvim` links a package (your files to the backup first) and `lyne unlink nvim` brings yours back.
 
@@ -176,7 +199,7 @@ After the sudo password (asked once, kept alive), it installs without further qu
 | Option | What it does |
 | --- | --- |
 | `--dry-run` | Change nothing: a throwaway HOME and stand-ins for sudo, pacman, yay... |
-| `--answers FILE` | Unattended: answers as `id=value` lines (`categories=`, `nvidia=`, `gpu_order=`, `reboot=`) |
+| `--answers FILE` | Unattended: answers as `id=value` lines (`categories=`, `nvidia=`, `gpu_order=`, `sddm=`, `reboot=`) |
 | `--packages NAME` | Install one category (`--packages nvidia` installs or fixes the driver) |
 | `--stow-only` | Only link the dotfiles again: the packages linked before (`lyne link` adds others) |
 | `--setup-only` | Only create the local Hyprland files |
@@ -215,6 +238,10 @@ Switching back to Stable never goes back in time: you stay where you are until t
 | `lyne theme` | Show the theme; `list`, `set <name>`, `auto` (Material You), `scheme dark\|light` |
 | `lyne update` | Update to the channel's version, sync `state.json`, run migrations, reload Quickshell; `status`, `channel stable\|latest` |
 | `lyne reload` | Restart Quickshell |
+| `lyne cursor` | Cursor theme and size; `list`, `set <theme> [size]`, `install <archive>` |
+| `lyne icons` | Icon theme (dark and light variants follow the theme); `list`, `set <theme>` |
+| `lyne sddm` | The lyne-sddm login screen; `install`, `apply`, `status` |
+| `lyne nvim` | `open <file> [line]` in the project's Neovim, inside tmux |
 | `lyne state` | Edit `state.json`; `sync`, `rebuild` |
 | `lyne migrate` | `list`, `run`, `done` for migrations |
 | `lyne link` | Each dotfiles package, linked or not; `lyne link <package>` links one the install left out |
