@@ -7,7 +7,7 @@ load helpers
 setup() {
     lyne_setup
     mkdir -p "$DOTS_DIR/.data"
-    cp -r "$REPO/.data/config-defaults" "$DOTS_DIR/.data/"
+    cp -R "$REPO/.data/config-defaults" "$DOTS_DIR/.data/"
 }
 
 files() { in_lyne config-defaults -- 'printf "%s\n" "${CONFIG_DEFAULT_FILES[@]}"'; }
@@ -59,7 +59,7 @@ created theming/.config/gtk-3.0/settings.ini"
 @test "seed: another root; a missing default fails but the others are made" {
     local root="$BATS_TEST_TMPDIR/other"
     mkdir -p "$root/.data"
-    cp -r "$REPO/.data/config-defaults" "$root/.data/"
+    cp -R "$REPO/.data/config-defaults" "$root/.data/"
     rm "$root/.data/config-defaults/kde/.config/kdeglobals"
     run in_lyne config-defaults -- "config_defaults_seed '$root'"
     assert_failure

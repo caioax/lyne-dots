@@ -172,7 +172,7 @@ tmux new-window -d -t =saved: -c "$S2" "nvim; exec sh"
 EOF
 chmod +x "$SB/home2/.tmux-continuum/scripts/continuum_restore.sh"
 mkdir -p "$SB/home2/.config"
-cp -r "$SB/home/.config/quickshell" "$SB/home2/.config/"
+cp -R "$SB/home/.config/quickshell" "$SB/home2/.config/"
 printf 'run-shell -b "%s"\n' "$SB/home2/.tmux-continuum/scripts/continuum_restore.sh" >"$SB/home2/.tmux.conf"
 : >"$SB/calls.log"
 "${ENVS[@]}" HOME="$SB/home2" TMUX_TMPDIR="$SB/tmt2" "$LYNE" nvim open "$S2/s.txt" 3

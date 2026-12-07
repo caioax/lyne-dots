@@ -274,7 +274,7 @@ real_stow() {
     ln -s "$stow" "$BATS_TEST_TMPDIR/bin/stow"
     export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
     rm "$DOTS_DIR/nvim"
-    cp -r "$REPO/nvim" "$DOTS_DIR/"
+    cp -R "$REPO/nvim" "$DOTS_DIR/"
 }
 
 @test "042: where nvim is linked, the user's ~/.clang-format goes to the backup and the repo's is linked" {
@@ -322,7 +322,7 @@ real_stow() {
 @test "043: where nvim is linked, an empty .qmlls.ini for Quickshell to fill; one already there stays" {
     fake_dots
     rm "$DOTS_DIR/nvim"
-    cp -r "$REPO/nvim" "$DOTS_DIR/"
+    cp -R "$REPO/nvim" "$DOTS_DIR/"
     ln -s "$DOTS_DIR/nvim/.config/nvim" "$HOME/.config/nvim"
     run migrate 043-qmlls-ini.sh
     assert_success

@@ -25,7 +25,7 @@ setup() {
     # the installer links ~/.config/matugen/config.toml
     local dir="$BATS_TEST_TMPDIR/dots/.data/matugen" out="$BATS_TEST_TMPDIR/out"
     mkdir -p "$(dirname "$dir")" "$out" "$HOME/.config/matugen"
-    cp -r "$(dirname "$CONFIG")" "$dir"
+    cp -R "$(dirname "$CONFIG")" "$dir"
     sed -i "s|^output_path = \"~/.cache/matugen/|output_path = \"$out/|" "$dir/config.toml"
     ln -s "$dir/config.toml" "$HOME/.config/matugen/config.toml"
     cd /

@@ -79,7 +79,7 @@ sandbox_pids() {
         p=${e#/proc/}
         p=${p%/environ}
         [[ "$p" == "$$" || "$p" == "$BASHPID" ]] && continue
-        { tr '\0' '\n' <"$e"; } 2>/dev/null | grep -qxF "XDG_RUNTIME_DIR=$SB/run" && echo "$p"
+        grep -qxF "XDG_RUNTIME_DIR=$SB/run" < <({ tr '\0' '\n' <"$e"; } 2>/dev/null) && echo "$p"
     done
 }
 
@@ -170,11 +170,11 @@ EOF
     local pkg
     # (a fresh clone has no kde/: its only file is kept out of git)
     for pkg in theming kde kitty; do
-        [[ -d "$REPO/$pkg/.config" ]] && cp -r "$REPO/$pkg/.config/." "$home/.config/"
+        [[ -d "$REPO/$pkg/.config" ]] && cp -R "$REPO/$pkg/.config/." "$home/.config/"
     done
     # The config files each machine keeps for itself (out of git) as a new
     # install makes them: from the repo's defaults, not this machine's
-    for pkg in theming kde; do cp -r "$REPO/.data/config-defaults/$pkg/.config/." "$home/.config/"; done
+    for pkg in theming kde; do cp -R "$REPO/.data/config-defaults/$pkg/.config/." "$home/.config/"; done
     # The default icon theme, whether or not this machine has it: Tela-blue
     # and its variants as index.theme only (icons come from breeze)
     local tela
@@ -312,7 +312,7 @@ EOF
     local sock=""
     for _ in {1..100}; do
         sock="$(compgen -G "$SB/run/hypr/*/.socket.sock" | head -1)"
-        [[ -n "$sock" ]] && compgen -G "$SB/run/wayland-*" | grep -vq lock && break
+        [[ -n "$sock" ]] && grep -vq lock < <(compgen -G "$SB/run/wayland-*") && break
         sleep 0.1
     done
     [[ -n "$sock" ]] || fail_early "the nested Hyprland didn't start (log: $SB/hyprland.log)"
@@ -468,7 +468,7 @@ workspace_step() {
     local monitor want=$((WS_START + $2))
     monitor="$(nested monitors -j | jq -r '.[0].name')"
     [[ "$(active_id)" == "$want" ]] && return 0
-    nested dispatch "lyne_workspace_step($1, \"$monitor\")" | grep -qx ok || return 1
+    grep -qx ok <<<"$(nested dispatch "lyne_workspace_step($1, \"$monitor\")")" || return 1
     [[ "$(active_id)" == "$want" ]]
 }
 

@@ -9,7 +9,7 @@ local ICONS_SRC="$DOTS_DIR/.data/assets/logo/hicolor"
 local ICONS_DEST="$HOME/.local/share/icons/hicolor"
 
 mkdir -p "$ICONS_DEST"
-cp -r "$ICONS_SRC/." "$ICONS_DEST/"
+cp -R "$ICONS_SRC/." "$ICONS_DEST/"
 
 # A stale cache hides new icons from GTK apps
 if [[ -f "$ICONS_DEST/icon-theme.cache" ]] && command -v gtk-update-icon-cache &>/dev/null; then

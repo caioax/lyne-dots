@@ -129,7 +129,7 @@ fake_dots() {
         # Copies without the config files kept out of git (this machine's),
         # as a fresh clone has them; migrations make those
         kde | theming)
-            cp -r "$item" "$DOTS_DIR/"
+            cp -R "$item" "$DOTS_DIR/"
             (cd "$REPO" && git ls-files --others --ignored --exclude-standard -- "${item##*/}") |
                 while IFS= read -r ignored; do rm -f "$DOTS_DIR/$ignored"; done
             ;;

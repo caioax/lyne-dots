@@ -234,7 +234,7 @@ setup_wallpapers() {
             # Theme wallpaper folders (themes/{name}/lyne-{name}-{scene}.jpg,
             # made by .data/wallpapers/generator/generate.py). Only there:
             # the root (the "All" view) is the user's own library
-            cp -rn "$WALLPAPERS_DATA/themes" "$WALLPAPERS_DIR/"
+            cp -Rn "$WALLPAPERS_DATA/themes" "$WALLPAPERS_DIR/"
             log_info "  Theme wallpapers copied from .data/wallpapers/"
         else
             log_warn "  Initial wallpapers directory not found: $WALLPAPERS_DATA"
