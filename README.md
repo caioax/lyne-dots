@@ -77,7 +77,7 @@ Every question first, then an unattended install with a progress bar. `lyne upda
 
 ## Gallery
 
-One shell, six setups. Each one is a few changes in Settings: bar template and position, font, opacity, corner radius, gaps and borders, and the style of the launcher, the lock screen and every bar module.
+Every shot below is the same shell, set up differently from Settings. Bar template and position, fonts, opacity, corner radius, gaps, borders, and the style of the launcher, lock screen, OSD, power menu and each bar module all mix freely, so these are only a few of the combinations.
 
 <table>
 <tr>
