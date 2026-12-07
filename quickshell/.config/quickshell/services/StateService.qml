@@ -40,7 +40,7 @@ Singleton {
             notifier = notifierComponent.createObject(root);
             _notifiers[top] = notifier;
         }
-        notifier.rev;
+        void notifier.rev;
     }
 
     function _bump(top: string): void {
@@ -71,7 +71,7 @@ Singleton {
     // isDefault() and "Restore default" in Settings see it; the literal is
     // only for keys defaults.json doesn't have (or before it's read)
     function get(path: string, defaultValue) {
-        root.revision; // dependency for bindings
+        void root.revision; // dependency for bindings
         _depend(path);
         const value = _lookup(state, path);
         if (value !== undefined)
@@ -81,14 +81,14 @@ Singleton {
     }
 
     function getDefault(path: string, fallback) {
-        root.revision;
+        void root.revision;
         const value = _lookup(defaults, path);
         return value === undefined ? fallback : value;
     }
 
     // Missing keys count as default: get() falls back to defaults.json
     function isDefault(path: string): bool {
-        root.revision;
+        void root.revision;
         _depend(path);
         const def = _lookup(defaults, path);
         const value = _lookup(state, path);

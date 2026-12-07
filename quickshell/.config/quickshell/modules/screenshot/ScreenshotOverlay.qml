@@ -28,7 +28,7 @@ PanelWindow {
     color: "transparent"
 
     // Monitor info
-    property var hyprMonitor: Hyprland.monitorFor(modelData)
+    property var hyprMonitor: Hyprland.monitorFor(root.screen)
     property bool isActiveMonitor: screen === root.screenshot.activeScreen
 
     // =================================================================

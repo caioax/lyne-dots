@@ -47,7 +47,7 @@ PanelWindow {
     // Horizontal center of anchorItem on the screen. Re-evaluated whenever the
     // popup opens (mapToItem isn't reactive to the bar layout moving)
     readonly property real anchorCenterX: {
-        visible;
+        void visible;
         if (!anchorItem)
             return 0;
         return anchorItem.mapToItem(null, anchorItem.width / 2, 0).x;

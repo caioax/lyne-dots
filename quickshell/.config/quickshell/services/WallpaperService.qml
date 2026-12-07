@@ -152,14 +152,14 @@ Singleton {
         function onStateLoaded(keys) {
             if (!keys.includes("wallpaper"))
                 return;
-            root.currentWallpaper = root.expandHome(getState("wallpaper.current", ""));
-            root.favorites = getState("wallpaper.favorites", []);
-            root.transition = getState("wallpaper.transition", "fade");
-            root.transitionSpeed = getState("wallpaper.transitionSpeed", "normal");
-            root.pauseCovered = getState("wallpaper.pauseCovered", true);
-            root.pauseLocked = getState("wallpaper.pauseLocked", true);
-            root.pauseOnBatteryStored = getState("wallpaper.pauseOnBattery", null);
-            root.videoFps = getState("wallpaper.videoFps", 30);
+            root.currentWallpaper = root.expandHome(root.getState("wallpaper.current", ""));
+            root.favorites = root.getState("wallpaper.favorites", []);
+            root.transition = root.getState("wallpaper.transition", "fade");
+            root.transitionSpeed = root.getState("wallpaper.transitionSpeed", "normal");
+            root.pauseCovered = root.getState("wallpaper.pauseCovered", true);
+            root.pauseLocked = root.getState("wallpaper.pauseLocked", true);
+            root.pauseOnBatteryStored = root.getState("wallpaper.pauseOnBattery", null);
+            root.videoFps = root.getState("wallpaper.videoFps", 30);
             // What awww shows wins over the saved path
             root.getCurrentWallpaper();
         }

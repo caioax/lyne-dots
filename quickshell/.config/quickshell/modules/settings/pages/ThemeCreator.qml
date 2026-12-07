@@ -870,8 +870,8 @@ ColumnLayout {
         property string hex
         readonly property bool active: hex === String(root.seed.accent).toLowerCase()
 
-        width: Config.fontSizeIconSmall + Config.padding
-        height: width
+        implicitWidth: Config.fontSizeIconSmall + Config.padding
+        implicitHeight: implicitWidth
         radius: width / 2
         color: hex
         border.width: active ? 2 : swatchMouse.containsMouse ? 1 : 0
