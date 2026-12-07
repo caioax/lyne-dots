@@ -45,9 +45,16 @@ for dir in config services; do
     done
 done
 
-# "file:line:col: message [category]" -> "file: message [category]"
+# Files go to qmllint by absolute path: from Qt 6.12 a relative one no
+# longer matches its qmldir entry, and every pragma Singleton type gets
+# "not declared as singleton in qmldir". The path is cut off again below,
+# so "file:line:col: message [category]" -> "file: message [category]"
 lint() {
-    find "$@" -name '*.qml' -printf '%P\0' | sort -z | xargs -0 "$QMLLINT" -I "$imports" 2>&1 |
+    local here
+    here="$(printf '%s/' "$PWD" | sed 's/[][\.*^$|]/\\&/g')"
+    find "$@" -name '*.qml' -printf '%P\0' | sort -z | sed -z "s|^|$PWD/|" |
+        xargs -0 "$QMLLINT" -I "$imports" 2>&1 |
+        sed -E "s|$here||g" |
         sed -nE 's/^(Warning|Info|Error): ([^:]+):[0-9]*:?[0-9]*:? (.*)$/\1: \2: \3/p'
 }
 current="$(
