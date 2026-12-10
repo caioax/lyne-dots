@@ -21,7 +21,7 @@ ColumnLayout {
             segmentWidth: Config.fontSizeNormal * 5.5
             options: [
                 {
-                    label: I18n.tr("Last used"),
+                    label: I18n.trc("dashboard tab", "Last used"),
                     value: "last"
                 },
                 {
@@ -35,6 +35,10 @@ ColumnLayout {
                 {
                     label: I18n.tr("System"),
                     value: "system"
+                },
+                {
+                    label: I18n.trc("dashboard tab", "Storage"),
+                    value: "storage"
                 },
                 {
                     label: I18n.tr("Weather"),
@@ -59,6 +63,10 @@ ColumnLayout {
 
         TabRow {
             tabId: "system"
+        }
+
+        TabRow {
+            tabId: "storage"
         }
 
         TabRow {

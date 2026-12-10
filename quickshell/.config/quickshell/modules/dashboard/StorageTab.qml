@@ -18,7 +18,7 @@ ColumnLayout {
     property string confirming: ""
 
     // Taller lists scroll instead of growing the dashboard
-    readonly property int maxListHeight: 420
+    readonly property int maxListHeight: Config.fontSizeNormal * 30
 
     onActiveChanged: {
         if (!active)
@@ -144,7 +144,7 @@ ColumnLayout {
         readonly property color barColor: SystemMonitorService.usageColor(modelData.usage)
 
         Layout.fillWidth: true
-        spacing: 4
+        spacing: Config.spacing / 2
 
         RowLayout {
             Layout.fillWidth: true
@@ -187,8 +187,8 @@ ColumnLayout {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 6
-            radius: 3
+            implicitHeight: Config.padding
+            radius: height / 2
             color: Config.surface1Color
 
             Rectangle {

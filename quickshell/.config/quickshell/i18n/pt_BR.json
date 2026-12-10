@@ -35,7 +35,7 @@
     "Power off the drive?": "Desligar a unidade?",
     "Eject": "Ejetar",
     "Power off": "Desligar",
-    "Not mounted": "Não montado",
+    "Not mounted": "Não montada",
     "Weather unavailable": "Clima indisponível",
     "Feels": "Sensação",
     "Rain": "Chuva",
@@ -542,7 +542,6 @@
     "Tabs": "Abas",
     "Opens on": "Abre em",
     "Tab shown when the clock opens the dashboard": "Aba mostrada quando o relógio abre o painel",
-    "Last used": "Última usada",
     "Overview": "Visão geral",
     "Swipe between tabs": "Deslizar entre as abas",
     "Drag the pages sideways with the mouse, or two fingers on the touchpad": "Arraste as páginas para o lado com o mouse, ou com dois dedos no touchpad",
@@ -1763,6 +1762,10 @@
             "Open": "Aberta",
             "Down": "Download",
             "Up": "Upload"
+        },
+        "dashboard tab": {
+            "Last used": "Anterior",
+            "Storage": "Discos"
         },
         "section": {
             "Search": "Busca"

@@ -33,7 +33,8 @@ Singleton {
         },
         {
             id: "storage",
-            label: I18n.tr("Storage"),
+            // Short in pt_BR ("Discos"): six tabs share the Opens on row
+            label: I18n.trc("dashboard tab", "Storage"),
             icon: "\u{f02ca}",
             description: I18n.tr("Every mounted drive, with eject for removable ones")
         },
