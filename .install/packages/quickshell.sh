@@ -37,7 +37,8 @@ QUICKSHELL_PACKAGES=(
     "libqalculate" # qalc, for the launcher's calculator mode (=)
 
     # Dashboard
-    "cava" # Audio visualizer around the cover in the Media tab
+    "cava"    # Audio visualizer around the cover in the Media tab
+    "udisks2" # udisksctl: ejects removable drives in the Storage tab
 
     # Brightness
     "ddcutil" # External monitor brightness over DDC/CI (needs i2c-dev)
