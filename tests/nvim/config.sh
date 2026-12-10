@@ -125,7 +125,19 @@ messages="$(nv 'execute("messages")')"
 if [[ -n "${CONFIG_DEBUG:-}" ]]; then
     printf '%s\n\nMESSAGES:%s\n' "$health" "$messages"
 fi
-check "checkhealth vim.deprecated: OK" 1 "$(grep -c 'No deprecated functions detected' <<<"$health")"
+check "checkhealth vim.deprecated ran" yes "$(grep -qE 'No deprecated functions detected|WARNING .* is deprecated' <<<"$health" && echo yes || echo no)"
+# Each warning, unless the first frame of its stack (the caller) is in a
+# plugin listed here. lazydev.nvim still calls vim.uri_from_bufnr and
+# vim.uri_to_fname on Neovim 0.13 (folke/lazydev.nvim#146, fixed by PR #147):
+# drop it from the list once the plugin is updated
+tolerated='/lazydev\.nvim/'
+untolerated="$(awk -v ok="$tolerated" '
+    function flush() { if (warning != "" && first !~ ok) print warning }
+    /WARNING/ { flush(); warning = $0; first = ""; next }
+    first == "" && /\.lua:[0-9]+/ { first = $0 }
+    END { flush() }
+' <<<"$health")"
+check "checkhealth vim.deprecated: nothing deprecated called (but by the plugins tolerated)" "" "$untolerated"
 grep 'WARNING' <<<"$health" | sed 's/^/    /'
 check "no message about something deprecated" 0 "$(grep -ci 'deprecated' <<<"$messages")"
 # Notifications go to snacks.notifier, not :messages
