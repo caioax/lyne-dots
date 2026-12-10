@@ -4,6 +4,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
+import "btBattery.js" as BtBattery
 
 Singleton {
     id: root
@@ -36,6 +38,108 @@ Singleton {
 
     // Count (For use in the UI)
     readonly property int connectedDevicesCount: connectedDevices.length
+
+    // Lowest settled battery of the connected devices for the bar:
+    // { percentage (-1 = none), tone, alert } (btBattery.js)
+    readonly property var batterySummary: BtBattery.summary(Object.values(_levels))
+
+    // Settled battery levels by device address
+    property var _levels: ({})
+
+    function _setLevel(address: string, level: int) {
+        const levels = Object.assign({}, _levels);
+        if (level < 0)
+            delete levels[address];
+        else
+            levels[address] = level;
+        _levels = levels;
+    }
+
+    // Per device: connect/disconnect notifications and the settled battery.
+    // A device can report a placeholder level on connect (Xbox controllers
+    // send 50%, the real level ~4 s later): a level counts once it changes
+    // after the first report, or 8 s after connecting. The model is the
+    // ObjectModel itself, not `.values`: a new array on every device found
+    // while scanning would rebuild every delegate.
+    Instantiator {
+        model: root.adapter?.devices ?? null
+
+        delegate: QtObject {
+            id: watch
+
+            required property BluetoothDevice modelData
+            readonly property bool connected: modelData.connected
+            readonly property bool hasBattery: modelData.batteryAvailable
+            readonly property int level: Math.round(modelData.battery * 100)
+            property bool settled: false
+            property int firstLevel: -1
+            property string notifId: ""
+            // Set once created: the first `connected` is the state, not a change
+            property bool ready: false
+            readonly property int shownLevel: connected && settled && hasBattery ? level : -1
+
+            onShownLevelChanged: root._setLevel(modelData.address, shownLevel)
+            onLevelChanged: seen()
+            onHasBatteryChanged: seen()
+            onConnectedChanged: {
+                if (!ready)
+                    return;
+                if (connected) {
+                    settled = false;
+                    firstLevel = -1;
+                    notifId = "";
+                    settleTimer.restart();
+                    notifyProc.command = watch.notifyCommand(I18n.tr("Connected"), ["-p"]);
+                    notifyProc.running = true;
+                    seen();
+                } else {
+                    settleTimer.stop();
+                    Quickshell.execDetached(notifyCommand(I18n.tr("Disconnected"), []));
+                }
+            }
+            // Already connected when the shell starts: the level is real
+            Component.onCompleted: {
+                settled = connected;
+                ready = true;
+            }
+            Component.onDestruction: root._setLevel(modelData.address, -1)
+
+            function seen() {
+                if (!connected || settled || !hasBattery)
+                    return;
+                if (firstLevel < 0)
+                    firstLevel = level;
+                else if (level !== firstLevel)
+                    settle();
+            }
+
+            function settle() {
+                if (settled)
+                    return;
+                settleTimer.stop();
+                settled = true;
+                if (hasBattery)
+                    Quickshell.execDetached(notifyCommand(I18n.tr("Connected · %1% battery", level), []));
+            }
+
+            // Replaces the connect notification when its id is known
+            function notifyCommand(body: string, extra: var): var {
+                const replace = notifId ? ["-r", notifId] : [];
+                return ["notify-send", "-e", "-a", I18n.tr("Bluetooth"), "-i", modelData.icon || "bluetooth", ...extra, ...replace, root.deviceName(modelData), body];
+            }
+
+            readonly property Timer settleTimer: Timer {
+                interval: 8000
+                onTriggered: watch.settle()
+            }
+
+            readonly property Process notifyProc: Process {
+                stdout: StdioCollector {
+                    onStreamFinished: watch.notifId = text.trim()
+                }
+            }
+        }
+    }
 
     // Smart text (For the Dashboard sublabel)
     readonly property string statusText: {

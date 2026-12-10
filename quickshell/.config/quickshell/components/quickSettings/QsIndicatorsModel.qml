@@ -97,14 +97,19 @@ QtObject {
         };
     }
 
-    // Only with a device connected: powered with nothing on it says nothing
-    readonly property var bluetooth: ({
+    // Only with a device connected: powered with nothing on it says nothing.
+    // The lowest battery of the connected devices beside it, once settled
+    readonly property var bluetooth: {
+        const battery = BluetoothService.batterySummary;
+        return {
             shown: BluetoothService.connectedDevicesCount > 0,
             icon: BluetoothService.systemIcon,
-            tone: "normal",
-            alert: false,
-            count: BluetoothService.connectedDevicesCount
-        })
+            tone: battery.tone,
+            alert: battery.alert,
+            count: BluetoothService.connectedDevicesCount,
+            label: battery.percentage >= 0 ? battery.percentage + "%" : ""
+        };
+    }
 
     readonly property var volume: ({
             shown: AudioService.sinkReady && AudioService.muted,
