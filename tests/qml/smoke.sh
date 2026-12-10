@@ -600,6 +600,11 @@ EOF
     cable off
     check "network › unplugged, the tile is Wi-Fi again" ev_soon "$(ev 'I18n.tr("Wi-Fi") + "|" + I18n.tr("On")')|true" "$tile"
     step "quick settings › wifi without it" ipc quicksettings close
+    # The per-icon pages mode: the bar draws the sliders and the volume, the
+    # Bar page its style preview with them
+    step "quick settings › pages mode on" ev 'StateService.set("bar.quickSettings.pages", true); SettingsService.open("bar"); "ok"'
+    step "quick settings › pages mode off" ev 'StateService.set("bar.quickSettings.pages", false); "ok"'
+    step "quick settings › pages mode settings closed" ipc settings close
     # A shortcut closes the popup, then opens its Settings page
     step "quick settings › shortcut" ev 'QuickSettingsService.open("", QuickSettingsService.focusedScreen()); QuickSettingsService.runShortcut("settings", "keybinds"); "ok"'
     check "quick settings › shortcut closed it" ev_is "" 'QuickSettingsService.screen'

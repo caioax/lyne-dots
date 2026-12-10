@@ -192,6 +192,9 @@ Singleton {
     // Battery percentage next to the battery icon
     readonly property bool barQsBatteryPercent: getState("bar.quickSettings.batteryPercent", true)
     readonly property bool barQsBluetoothPercent: getState("bar.quickSettings.bluetoothPercent", true)
+    // Per-icon pages: network, Bluetooth and sound open their own Quick
+    // Settings page, a sliders icon first opens the main one, sound always shown
+    readonly property bool barQsPages: getState("bar.quickSettings.pages", false)
     // Indicators the Quick Settings button may show, by id
     readonly property var barQsIndicators: ({
             "network": getState("bar.quickSettings.indicators.network", true),

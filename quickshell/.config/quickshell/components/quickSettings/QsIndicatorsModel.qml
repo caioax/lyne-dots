@@ -12,7 +12,21 @@ import qs.services
 QtObject {
     id: root
 
-    readonly property var order: ["network", "bluetooth", "volume", "mic", "battery"]
+    readonly property var order: ["settings", "network", "bluetooth", "volume", "mic", "battery"]
+
+    // Per-icon pages mode (bar.quickSettings.pages, off by default): the
+    // indicators below open their own Quick Settings page when clicked, the
+    // rest of the button the main page. Minimal draws one icon: no effect
+    readonly property bool pageMode: Config.barQsPages
+
+    // id → page ("" = the main page)
+    readonly property var pages: ({
+            "settings": "",
+            "network": "wifi",
+            "bluetooth": "bluetooth",
+            "volume": "sound"
+        })
+    signal pageRequested(string page)
 
     // Percentage next to the battery (bar.quickSettings.batteryPercent)
     readonly property bool batteryPercent: Config.barQsBatteryPercent
@@ -72,6 +86,7 @@ QtObject {
     // Settings (bar.quickSettings.indicators)
     readonly property var indicators: {
         const all = Object.assign({}, live ? {
+            "settings": settings,
             "network": network,
             "bluetooth": bluetooth,
             "volume": volume,
@@ -123,9 +138,19 @@ QtObject {
         };
     }
 
+    // Sliders, first and only in the pages mode: opens the main page, since
+    // a click on the other icons no longer does
+    readonly property var settings: ({
+            shown: pageMode,
+            icon: "\u{f066a}", // md-tune-vertical
+            tone: "normal",
+            alert: false
+        })
+
+    // Muted only, unless the pages mode keeps it there to reach the Sound page
     readonly property var volume: ({
-            shown: AudioService.sinkReady && AudioService.muted,
-            icon: "󰖁",
+            shown: AudioService.sinkReady && (pageMode || AudioService.muted),
+            icon: AudioService.muted ? "󰖁" : AudioService.systemIcon,
             tone: "normal",
             alert: false
         })
