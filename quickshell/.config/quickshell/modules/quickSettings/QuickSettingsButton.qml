@@ -18,6 +18,7 @@ BarButton {
 
     QsIndicatorsModel {
         id: indicators
+        onPageRequested: page => QuickSettingsService.toggle(page, root.screenName)
     }
 
     readonly property var styles: ({

@@ -481,6 +481,13 @@ ColumnLayout {
             path: "bar.quickSettings.bluetoothPercent"
             enabled: Config.barQsStyle !== "minimal"
         }
+
+        ToggleRow {
+            label: I18n.tr("Icons open their pages")
+            description: I18n.tr("A click on the network, Bluetooth or sound icon opens its page; a sliders icon comes first for the main one, and sound is always shown (not in the minimal style)")
+            path: "bar.quickSettings.pages"
+            enabled: Config.barQsStyle !== "minimal"
+        }
     }
 
     SettingsGroup {
@@ -499,8 +506,8 @@ ColumnLayout {
         }
 
         ToggleRow {
-            label: I18n.tr("Muted sound")
-            description: I18n.tr("While the output is muted")
+            label: Config.barQsPages ? I18n.tr("Sound") : I18n.tr("Muted sound")
+            description: Config.barQsPages ? I18n.tr("The output volume; click it for the Sound page") : I18n.tr("While the output is muted")
             path: "bar.quickSettings.indicators.volume"
         }
 

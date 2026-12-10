@@ -93,6 +93,7 @@
             "style": "icons",
             "batteryPercent": true,
             "bluetoothPercent": true,
+            "pages": false,
             "indicators": {
                 "network": true,
                 "bluetooth": true,
