@@ -210,7 +210,7 @@ check "vim.ui.select is snacks' picker" "1 1" \
 # Deprecated in the plugins without vim.deprecate (so no health warning):
 # gitsigns' next_hunk/prev_hunk, conform's lsp_fallback; and Neovim's own
 # that only warn when called
-old="$(grep -rnE 'vim\.loop\.|vim\.highlight\.|diagnostic\.goto_(next|prev)|\.(next|prev)_hunk\(|lsp_fallback|require\("lspconfig"\)\[' "$NVIM_DIR/lua" "$NVIM_DIR/init.lua")"
+old="$(grep -rnE 'vim\.loop\.|vim\.highlight\.|hl\.on_yank|diagnostic\.goto_(next|prev)|\.(next|prev)_hunk\(|lsp_fallback|require\("lspconfig"\)\[' "$NVIM_DIR/lua" "$NVIM_DIR/init.lua")"
 check "no deprecated names left in the config" "" "$old"
 
 # The repo's Lua is as stylua leaves it (.stylua.toml, Hyprland's left out
