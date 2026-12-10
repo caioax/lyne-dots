@@ -418,6 +418,8 @@ check() {
 
 # ev_is VALUE JS: the shell answers VALUE (for check)
 ev_is() { [[ "$(ev "$2")" == "$1" ]]; }
+# ipc_is VALUE TARGET FUNCTION [ARG...]: the IPC call answers VALUE
+ipc_is() { [[ "$(ipc "${@:2}")" == "$1" ]]; }
 
 # ev_soon VALUE JS: ev_is within 8 s (after an event the shell reads again)
 ev_soon() {
@@ -555,6 +557,10 @@ EOF
     step "wallpaper › delete the one in use" ev 'WallpaperService.deleteWallpapers([WallpaperService.currentWallpaper]); "ok"'
     check "wallpaper › the one in use stays" ev_soon true 'WallpaperService.currentWallpaper === "'"${pick[0]}"'"'
     check "wallpaper › its file stays" test -e "${pick[0]}"
+    # Scripts set and read the wallpaper over IPC; a relative path is refused
+    check "wallpaper › ipc refuses a relative path" ipc_is "error: absolute path required" wallpapers set smoke.jpg
+    step "wallpaper › ipc set" ipc wallpapers set "${pick[-1]}"
+    check "wallpaper › ipc current" ipc_is "${pick[-1]}" wallpapers current
     step "wallpaper › transition reset" ev 'StateService.reset("wallpaper.transition"); StateService.reset("wallpaper.transitionSpeed"); WallpaperService.transition = "fade"; WallpaperService.transitionSpeed = "normal"; "ok"'
     step "wallpaper › page closed" ipc settings close
 
