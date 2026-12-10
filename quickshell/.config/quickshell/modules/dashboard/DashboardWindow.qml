@@ -244,7 +244,8 @@ QsPopupWindow {
             overview: overviewComponent,
             media: mediaComponent,
             weather: weatherComponent,
-            system: systemComponent
+            system: systemComponent,
+            storage: storageComponent
         })
 
     readonly property OverviewTab overview: {
@@ -282,6 +283,14 @@ QsPopupWindow {
         SystemTab {
             active: root.visible && DashboardService.tab === "system"
             onCloseRequested: root.closeWindow()
+        }
+    }
+
+    Component {
+        id: storageComponent
+
+        StorageTab {
+            active: root.visible && DashboardService.tab === "storage"
         }
     }
 }

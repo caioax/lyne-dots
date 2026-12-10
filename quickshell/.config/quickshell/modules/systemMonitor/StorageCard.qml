@@ -10,6 +10,18 @@ Card {
 
     readonly property var primary: SystemMonitorService.disks[0] ?? null
 
+    // Every drive is on the Storage tab
+    color: hover.hovered ? Config.cardHoverColor : Config.cardColor
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    TapHandler {
+        onTapped: DashboardService.tab = "storage"
+    }
+
     CardHeader {
         icon: "󰋊"
         title: I18n.tr("Storage")

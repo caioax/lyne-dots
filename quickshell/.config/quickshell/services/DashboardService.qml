@@ -32,6 +32,12 @@ Singleton {
             description: I18n.tr("CPU, GPU, memory, storage and network")
         },
         {
+            id: "storage",
+            label: I18n.tr("Storage"),
+            icon: "\u{f02ca}",
+            description: I18n.tr("Every mounted drive, with eject for removable ones")
+        },
+        {
             id: "weather",
             label: I18n.tr("Weather"),
             icon: "\u{f0595}",
