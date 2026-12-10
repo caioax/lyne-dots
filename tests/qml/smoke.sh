@@ -431,6 +431,17 @@ ev_soon() {
     return 1
 }
 
+# ipc_soon VALUE TARGET FUNCTION [ARG...]: ipc_is within 8 s (a call that
+# starts work and answers before it is done)
+ipc_soon() {
+    local _
+    for _ in {1..32}; do
+        ipc_is "$@" && return 0
+        sleep 0.25
+    done
+    return 1
+}
+
 # CursorService quotes a name with quotes in it so sh reads it back as is
 cursor_quote_ok() {
     local quoted
@@ -560,7 +571,8 @@ EOF
     # Scripts set and read the wallpaper over IPC; a relative path is refused
     check "wallpaper › ipc refuses a relative path" ipc_is "error: absolute path required" wallpapers set smoke.jpg
     step "wallpaper › ipc set" ipc wallpapers set "${pick[-1]}"
-    check "wallpaper › ipc current" ipc_is "${pick[-1]}" wallpapers current
+    # set only starts wallpaper-set.sh: current changes once it is done
+    check "wallpaper › ipc current" ipc_soon "${pick[-1]}" wallpapers current
     step "wallpaper › transition reset" ev 'StateService.reset("wallpaper.transition"); StateService.reset("wallpaper.transitionSpeed"); WallpaperService.transition = "fade"; WallpaperService.transitionSpeed = "normal"; "ok"'
     step "wallpaper › page closed" ipc settings close
 
@@ -680,6 +692,9 @@ EOF
     for id in volume mic brightness layout tiling; do
         step "osd › $id" ev "OsdService.show('$id')"
     done
+    step "osd › bluetooth connected" ev "OsdService.showBluetooth('Smoke Buds', BluetoothService.getDeviceIcon(null), true)"
+    check "osd › bluetooth shows the device" ev_is "Smoke Buds" 'OsdService.shown && OsdService.kind === "bluetooth" ? OsdService.label : ""'
+    step "osd › bluetooth disconnected" ev "OsdService.showBluetooth('Smoke Buds', '', false)"
     step "welcome" ipc welcome open
     for _ in 1 2 3 4 5 6 7; do
         step "welcome › next" ev 'WelcomeService.next()'

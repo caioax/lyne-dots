@@ -27,7 +27,7 @@ RowLayout {
             indicatorId: modelData
 
             Loader {
-                sourceComponent: slot.modelData === "battery" ? capsule : glyph
+                sourceComponent: slot.modelData === "battery" ? capsule : slot.modelData === "bluetooth" ? bluetooth : glyph
 
                 Component {
                     id: glyph
@@ -41,6 +41,31 @@ RowLayout {
                 Component {
                     id: capsule
                     Capsule {}
+                }
+
+                // Its battery after the glyph, like the capsule's
+                Component {
+                    id: bluetooth
+                    RowLayout {
+                        spacing: Math.round(Config.spacing / 3)
+
+                        IndicatorGlyph {
+                            model: root.model
+                            indicatorId: "bluetooth"
+                            iconColor: root.iconColor
+                        }
+
+                        Text {
+                            readonly property var indicator: root.model.indicators.bluetooth
+                            visible: root.model.showsPercent("bluetooth")
+                            text: (indicator.percentage ?? 0) + "%"
+                            font.family: Config.font
+                            font.pixelSize: Config.fontSizeSmall
+                            font.bold: true
+                            color: root.model.toneColor(indicator.tone, root.iconColor)
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
                 }
             }
         }

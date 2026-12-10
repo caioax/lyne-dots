@@ -191,6 +191,7 @@ Singleton {
     readonly property string barKeyboardLayout: getState("bar.keyboardLayout", "auto")
     // Battery percentage next to the battery icon
     readonly property bool barQsBatteryPercent: getState("bar.quickSettings.batteryPercent", true)
+    readonly property bool barQsBluetoothPercent: getState("bar.quickSettings.bluetoothPercent", true)
     // Indicators the Quick Settings button may show, by id
     readonly property var barQsIndicators: ({
             "network": getState("bar.quickSettings.indicators.network", true),
@@ -313,6 +314,7 @@ Singleton {
     readonly property bool osdDevice: getState("osd.device", true)
     readonly property bool osdLayout: getState("osd.layout", true)
     readonly property bool osdTiling: getState("osd.tiling", true)
+    readonly property bool osdBluetooth: getState("osd.bluetooth", true)
 
     // ========================================================================
     // BRIGHTNESS

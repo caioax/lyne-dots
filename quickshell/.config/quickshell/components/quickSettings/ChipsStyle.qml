@@ -38,7 +38,7 @@ RowLayout {
         required property string indicatorId
         readonly property var indicator: root.model.indicators[indicatorId]
         readonly property color toneColor: root.model.toneColor(indicator.tone, root.iconColor)
-        readonly property bool withPercent: indicatorId === "battery" && root.model.batteryPercent
+        readonly property bool withPercent: root.model.showsPercent(indicatorId)
 
         implicitHeight: Config.barButtonHeight - Config.padding
         implicitWidth: Math.max(implicitHeight, content.implicitWidth + Config.padding * 2)

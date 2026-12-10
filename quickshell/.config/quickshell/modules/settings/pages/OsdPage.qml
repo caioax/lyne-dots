@@ -148,6 +148,12 @@ ColumnLayout {
             path: "osd.tiling"
         }
 
+        ToggleRow {
+            label: I18n.tr("Bluetooth devices")
+            description: I18n.tr("Connecting or disconnecting a device shows its name, whatever \"Show on\" says")
+            path: "osd.bluetooth"
+        }
+
         SelectRow {
             label: I18n.tr("Monitor")
             description: I18n.tr("Where the OSD shows up")

@@ -16,6 +16,18 @@ QtObject {
 
     // Percentage next to the battery (bar.quickSettings.batteryPercent)
     readonly property bool batteryPercent: Config.barQsBatteryPercent
+    // Percentage next to Bluetooth, once a device reports a settled level
+    // (bar.quickSettings.bluetoothPercent)
+    readonly property bool bluetoothPercent: Config.barQsBluetoothPercent
+
+    // Whether a style draws the percentage after this indicator's glyph
+    function showsPercent(id: string): bool {
+        if (id === "battery")
+            return batteryPercent;
+        if (id === "bluetooth")
+            return bluetoothPercent && (indicators.bluetooth?.percentage ?? -1) >= 0;
+        return false;
+    }
 
     // Worst state among the shown indicators, for styles that fold them into
     // one icon: "error" (a nearly empty battery, no network),
@@ -107,7 +119,7 @@ QtObject {
             tone: battery.tone,
             alert: battery.alert,
             count: BluetoothService.connectedDevicesCount,
-            label: battery.percentage >= 0 ? battery.percentage + "%" : ""
+            percentage: battery.percentage
         };
     }
 

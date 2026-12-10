@@ -3,7 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 
-// A glyph per shown indicator, the battery percentage after its glyph
+// A glyph per shown indicator, the battery and Bluetooth percentages after
+// their glyphs
 RowLayout {
     id: root
 
@@ -36,7 +37,7 @@ RowLayout {
                 }
 
                 Text {
-                    visible: slot.modelData === "battery" && root.model.batteryPercent
+                    visible: root.model.showsPercent(slot.modelData)
                     text: (slot.indicator.percentage ?? 0) + "%"
                     font.family: Config.font
                     font.pixelSize: Config.fontSizeSmall

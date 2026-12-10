@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Io
 import "btBattery.js" as BtBattery
 
 Singleton {
@@ -55,7 +54,8 @@ Singleton {
         _levels = levels;
     }
 
-    // Per device: connect/disconnect notifications and the settled battery.
+    // Per device: the connect/disconnect OSD (osd.bluetooth) and the settled
+    // battery.
     // A device can report a placeholder level on connect (Xbox controllers
     // send 50%, the real level ~4 s later): a level counts once it changes
     // after the first report, or 8 s after connecting. The model is the
@@ -73,7 +73,6 @@ Singleton {
             readonly property int level: Math.round(modelData.battery * 100)
             property bool settled: false
             property int firstLevel: -1
-            property string notifId: ""
             // Set once created: the first `connected` is the state, not a change
             property bool ready: false
             readonly property int shownLevel: connected && settled && hasBattery ? level : -1
@@ -87,15 +86,12 @@ Singleton {
                 if (connected) {
                     settled = false;
                     firstLevel = -1;
-                    notifId = "";
                     settleTimer.restart();
-                    notifyProc.command = watch.notifyCommand(I18n.tr("Connected"), ["-p"]);
-                    notifyProc.running = true;
                     seen();
                 } else {
                     settleTimer.stop();
-                    Quickshell.execDetached(notifyCommand(I18n.tr("Disconnected"), []));
                 }
+                OsdService.showBluetooth(root.deviceName(modelData), root.getDeviceIcon(modelData), connected);
             }
             // Already connected when the shell starts: the level is real
             Component.onCompleted: {
@@ -118,25 +114,11 @@ Singleton {
                     return;
                 settleTimer.stop();
                 settled = true;
-                if (hasBattery)
-                    Quickshell.execDetached(notifyCommand(I18n.tr("Connected · %1% battery", level), []));
-            }
-
-            // Replaces the connect notification when its id is known
-            function notifyCommand(body: string, extra: var): var {
-                const replace = notifId ? ["-r", notifId] : [];
-                return ["notify-send", "-e", "-a", I18n.tr("Bluetooth"), "-i", modelData.icon || "bluetooth", ...extra, ...replace, root.deviceName(modelData), body];
             }
 
             readonly property Timer settleTimer: Timer {
                 interval: 8000
                 onTriggered: watch.settle()
-            }
-
-            readonly property Process notifyProc: Process {
-                stdout: StdioCollector {
-                    onStreamFinished: watch.notifId = text.trim()
-                }
             }
         }
     }

@@ -15,8 +15,7 @@ Text {
 
     readonly property var indicator: model.indicators[indicatorId]
 
-    // label: short text after the icon (a Bluetooth device's battery)
-    text: indicator.label ? indicator.icon + " " + indicator.label : indicator.icon
+    text: indicator.icon
     font.family: Config.font
     font.pixelSize: Config.fontSizeNormal
     font.bold: true

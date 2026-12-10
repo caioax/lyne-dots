@@ -145,8 +145,8 @@ Scope {
                     HoverHandler {
                         id: hover
 
-                        // A click mutes everything but brightness
-                        cursorShape: OsdService.kind !== "brightness" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        // A click mutes everything but brightness and Bluetooth
+                        cursorShape: OsdService.kind !== "brightness" && OsdService.kind !== "bluetooth" ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onHoveredChanged: {
                             if (!hovered)
                                 OsdService.hold(false);

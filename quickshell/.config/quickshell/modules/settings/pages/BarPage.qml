@@ -474,6 +474,13 @@ ColumnLayout {
             path: "bar.quickSettings.batteryPercent"
             enabled: BatteryService.hasBattery && Config.barQsStyle !== "minimal"
         }
+
+        ToggleRow {
+            label: I18n.tr("Bluetooth battery")
+            description: I18n.tr("The lowest battery of the connected Bluetooth devices, next to their icon (not in the minimal style)")
+            path: "bar.quickSettings.bluetoothPercent"
+            enabled: Config.barQsStyle !== "minimal"
+        }
     }
 
     SettingsGroup {

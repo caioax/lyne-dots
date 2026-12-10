@@ -6,8 +6,8 @@ import qs.services
 import "../../../components/quickSettings/"
 
 // The Quick Settings button over the current wallpaper with the real style,
-// drawn from a fixed sample: Wi-Fi, a Bluetooth device, a microphone in use,
-// and the battery at 72%. The indicators switched
+// drawn from a fixed sample: Wi-Fi, a Bluetooth device at 80%, a microphone
+// in use, and the battery at 72%. The indicators switched
 // off in Settings stay off here too.
 ClippingRectangle {
     id: root
@@ -40,7 +40,8 @@ ClippingRectangle {
                     icon: "󰂱",
                     tone: "normal",
                     alert: false,
-                    count: 1
+                    count: 1,
+                    percentage: 80
                 },
                 "volume": {
                     shown: false,
