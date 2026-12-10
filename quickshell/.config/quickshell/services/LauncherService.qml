@@ -231,13 +231,16 @@ Singleton {
     readonly property var calcItems: {
         if (mode.id !== "calc" || term === "" || calcResult === "")
             return [];
+        // hide() clears calcResult before the delayed run, so copy the
+        // value captured here; "--" keeps "-5" from being read as a flag
+        const result = calcResult;
         return [
             {
                 id: "calc-result",
                 name: calcResult,
                 comment: I18n.tr("%1  ·  Enter copies the result", calcExpression),
                 glyph: "\u{f018f}",
-                run: () => Quickshell.execDetached(["wl-copy", root.calcResult])
+                run: () => Quickshell.execDetached(["wl-copy", "--", result])
             }
         ];
     }
