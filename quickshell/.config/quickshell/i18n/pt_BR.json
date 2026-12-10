@@ -1410,6 +1410,8 @@
     "%1m": "%1min",
     "%1 to full": "%1 para encher",
     "%1 left": "%1 restantes",
+    "Disconnected": "Desconectado",
+    "Connected · %1% battery": "Conectado · bateria em %1%",
     "On": "Ligado",
     "Audio": "Áudio",
     "Phone": "Celular",
