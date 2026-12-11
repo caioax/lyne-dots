@@ -17,11 +17,12 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # LINT_SHELL: another copy of the shell config (a test that it fails)
 SHELL_DIR="${LINT_SHELL:-$REPO/quickshell/.config/quickshell}"
 BASELINE="$REPO/tests/qml/lint-baseline.txt"
-# /usr/bin/qmllint is Qt 5's
+# /usr/bin/qmllint is Qt 5's; Fedora keeps Qt 6's under /usr/lib64
 QMLLINT="${QMLLINT:-/usr/lib/qt6/bin/qmllint}"
+[[ -x "$QMLLINT" || ! -x /usr/lib64/qt6/bin/qmllint ]] || QMLLINT=/usr/lib64/qt6/bin/qmllint
 
 [[ -x "$QMLLINT" ]] || {
-    echo "qmllint (Qt 6) not found at $QMLLINT: sudo pacman -S qt6-declarative" >&2
+    echo "qmllint (Qt 6) not found at $QMLLINT: sudo pacman -S qt6-declarative (Fedora: sudo dnf install qt6-qtdeclarative-devel)" >&2
     exit 1
 }
 

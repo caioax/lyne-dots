@@ -46,8 +46,12 @@ Singleton {
     }
 
     // Apps the dialog offers; `pkg` is only a hint for the "not installed"
-    // warning. Classes are left empty where the app's class isn't known
-    readonly property var presets: [
+    // warning, Arch's here, the distro's in `presets` (DistroService).
+    // Classes are left empty where the app's class isn't known
+    readonly property var presets: _archPresets.map(p => Object.assign({}, p, {
+                pkg: DistroService.packageHint(p.key, p.pkg)
+            }))
+    readonly property var _archPresets: [
         {
             // WhatsApp Web as a Chromium app with its own profile (the
             // default; lyne whatsapp warns when chromium is missing)

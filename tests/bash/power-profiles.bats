@@ -70,6 +70,25 @@ pp() { in_lyne power-profiles -- "$1"; }
     assert_line "systemctl enable --now tlp-pd.service"
 }
 
+@test "install on Fedora: rpm asks, dnf installs" {
+    export LYNE_PP_MANAGER=dnf
+    pkgs tlp
+    run pp pp_install
+    assert_success
+    run cat "$STUB_LOG"
+    assert_line "rpm -q tlp"
+    assert_line "sudo dnf install -y tlp-pd"
+    assert_line "systemctl enable --now tlp-pd.service"
+    refute_line --partial "pacman"
+}
+
+@test "install: neither pacman nor dnf asks to do it by hand" {
+    export LYNE_PP_MANAGER=none
+    run pp pp_install
+    assert_failure
+    assert_output --partial "Neither pacman nor dnf found"
+}
+
 @test "install: an installed daemon is only enabled; another on the bus is left alone" {
     pkgs power-profiles-daemon
     run pp pp_install

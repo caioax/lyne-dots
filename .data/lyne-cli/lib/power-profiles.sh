@@ -33,14 +33,30 @@
 # LYNE_PP_BUS_NAMES (the bus names, one per line), LYNE_PP_COMMANDS
 # (installed commands, space separated) and LYNE_PP_POWER_SUPPLY (a
 # /sys/class/power_supply stand-in) replace the system in tests; pacman is
-# asked as is (stub it with a function).
+# asked as is (stub it with a function). Without pacman (Fedora) rpm answers
+# and dnf installs; LYNE_PP_MANAGER (pacman or dnf) picks one in tests.
 # =============================================================================
 
 PP_BUS_NAME="org.freedesktop.UPower.PowerProfiles"
 PP_DAEMONS=(power-profiles-daemon tuned-ppd tlp-pd)
 
+# pacman, else dnf (rpm asks), else nothing
+_pp_manager() {
+    if [[ -n "${LYNE_PP_MANAGER:-}" ]]; then
+        echo "$LYNE_PP_MANAGER"
+    elif command -v pacman &>/dev/null; then
+        echo pacman
+    elif command -v dnf &>/dev/null; then
+        echo dnf
+    fi
+}
+
 _pp_installed() {
-    pacman -Q "$1" &>/dev/null
+    case "$(_pp_manager)" in
+    pacman) pacman -Q "$1" &>/dev/null ;;
+    dnf) rpm -q "$1" &>/dev/null ;;
+    *) return 1 ;;
+    esac
 }
 
 _pp_has_command() {
@@ -117,10 +133,15 @@ pp_state() {
 }
 
 pp_install() {
-    if ! command -v pacman &>/dev/null; then
-        echo "   pacman not found: install power-profiles-daemon (or tuned-ppd / tlp-pd) and enable its service"
+    local installer
+    case "$(_pp_manager)" in
+    pacman) installer=(sudo pacman -S --needed --noconfirm) ;;
+    dnf) installer=(sudo dnf install -y) ;;
+    *)
+        echo "   Neither pacman nor dnf found: install power-profiles-daemon (or tuned-ppd / tlp-pd) and enable its service"
         return 1
-    fi
+        ;;
+    esac
 
     local pkg
     pkg="$(pp_daemon)"
@@ -139,7 +160,7 @@ pp_install() {
         fi
         pkg="$(pp_candidate)"
         echo "   Installing $pkg..."
-        sudo pacman -S --needed --noconfirm "$pkg" || return 1
+        "${installer[@]}" "$pkg" || return 1
     else
         echo "   $pkg already installed"
     fi
