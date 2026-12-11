@@ -607,3 +607,9 @@ function mirrorProblem(rules, skip) {
     }
     return "";
 }
+
+// Monitor for the lock's password field and the power menu: the primary one
+// (Settings › Monitors) while connected, else the focused one
+function primaryOrFocused(primary, connected, focused) {
+    return primary !== "" && connected.indexOf(primary) !== -1 ? primary : focused;
+}

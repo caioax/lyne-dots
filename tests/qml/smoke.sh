@@ -672,6 +672,14 @@ EOF
     check "power › fixed order, shut down to lock" ev_is "shutdown,reboot,firmware,logout,suspend,hibernate,lock" 'PowerService.allActions.map(a => a.id).join(",")'
     check "power › the first shown action is selected" ev_is "true" 'PowerService.selectedId === PowerService.actions[0].id'
     step "power menu closed" ipc power close
+    # A primary monitor gets the menu; unplugged (an unknown name), the focused one
+    local mon
+    mon="$(ev 'Quickshell.screens[0].name')"
+    step "power › primary monitor set" ev "StateService.set('monitors.primary', '$mon'); 'ok'"
+    check "power › the menu on the primary monitor" ev_is "$mon" 'MonitorsService.primaryOrFocused()'
+    step "power › primary monitor unplugged" ev "StateService.set('monitors.primary', 'SMOKE-GONE'); 'ok'"
+    check "power › the menu on the focused one" ev_is "$(ev 'Hyprland.focusedMonitor.name')" 'MonitorsService.primaryOrFocused()'
+    step "power › primary monitor off" ev "StateService.set('monitors.primary', ''); 'ok'"
     # Leaving the session saves tmux first. A reboot, so only once systemctl
     # is known to be the stand-in
     step "power › systemctl probe" ev 'Quickshell.execDetached(["systemctl", "smoke-probe"]); "sent"'
