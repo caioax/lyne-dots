@@ -616,6 +616,13 @@ EOF
     done
     # Only the bar on that screen animates its launcher button
     check "launcher › knows the screen it opened on" ev_soon true 'LauncherService.screenName !== "" && LauncherService.screenName === Hyprland.focusedMonitor?.name'
+    # Calculator in search (off by default): a sum typed in the apps mode is
+    # answered above the apps, an app name never is
+    step "launcher › calculator in search on" ev 'StateService.set("launcher.inferCalc", true); LauncherService.showMode("apps"); LauncherService.query = "2*21"; "ok"'
+    check "launcher › a sum answered above the apps" ev_soon "42" 'LauncherService.results[0]?.id === "calc-inferred" ? LauncherService.results[0].name : ""'
+    step "launcher › an app name" ev 'LauncherService.query = "7zip"; "ok"'
+    check "launcher › no answer for an app name" ev_is "false" 'LauncherService.results.some(r => r.id === "calc-inferred")'
+    step "launcher › calculator in search off" ev 'StateService.set("launcher.inferCalc", false); LauncherService.query = ""; "ok"'
     step "launcher closed" ipc launcher close
     # A shortcut with another popup open closes it first and opens once it
     # is gone, so its exit animation isn't stalled by the new window

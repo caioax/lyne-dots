@@ -116,7 +116,9 @@
         "rows": 7,
         "style": "spotlight",
         "position": "bottom",
-        "order": "top"
+        "order": "top",
+        "inferCalc": false,
+        "homeCurrency": ""
     },
     "cursor": {
         "theme": "Bibata-Modern-Classic",
