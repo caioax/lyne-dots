@@ -17,8 +17,8 @@ case "${1:-}" in
 esac
 
 if ! command -v chromium &>/dev/null; then
-    echo "lyne whatsapp: chromium isn't installed (sudo pacman -S chromium)" >&2
-    notify-send -a "WhatsApp" -i whatsapp "Chromium isn't installed" "WhatsApp Web needs it: sudo pacman -S chromium" 2>/dev/null
+    echo "lyne whatsapp: chromium isn't installed ($(lyne_pkg_hint chromium))" >&2
+    notify-send -a "WhatsApp" -i whatsapp "Chromium isn't installed" "WhatsApp Web needs it: $(lyne_pkg_hint chromium)" 2>/dev/null
     return 1
 fi
 

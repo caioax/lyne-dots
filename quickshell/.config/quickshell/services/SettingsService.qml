@@ -229,7 +229,7 @@ Singleton {
             id: "profile",
             label: I18n.noop("Profile & Region"),
             icon: "\u{f0009}",
-            description: I18n.noop("Profile picture, language, weather location and AUR helper"),
+            description: DistroService.fedora ? I18n.noop("Profile picture, language and weather location") : I18n.noop("Profile picture, language, weather location and AUR helper"),
             category: "System"
         },
         {

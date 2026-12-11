@@ -117,8 +117,8 @@ _nvim_open() {
         esac
     done
     [[ -n "$file" ]] || { _nvim_usage >&2; return 1; }
-    command -v nvim >/dev/null || { _nvim_fail "nvim isn't installed (sudo pacman -S neovim)"; return 1; }
-    command -v tmux >/dev/null || { _nvim_fail "tmux isn't installed (sudo pacman -S tmux)"; return 1; }
+    command -v nvim >/dev/null || { _nvim_fail "nvim isn't installed ($(lyne_pkg_hint neovim))"; return 1; }
+    command -v tmux >/dev/null || { _nvim_fail "tmux isn't installed ($(lyne_pkg_hint tmux))"; return 1; }
     file="$(realpath -m -- "$file")"
 
     local root session socket alive

@@ -8,6 +8,8 @@ CMD_DIR="$DOTS_DIR/.data/lyne-cli/commands"
 
 # lyne_state_set and lyne_state_replace, for the commands and migrations
 source "$DOTS_DIR/.data/lyne-cli/lib/state.sh"
+# lyne_distro and the package hints, Arch or Fedora
+source "$DOTS_DIR/.data/lyne-cli/lib/distro.sh"
 # A terminal from before the current Hyprland session: its variables
 source "$DOTS_DIR/.data/lyne-cli/lib/session-env.sh"
 lyne_session_env

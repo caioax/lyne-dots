@@ -1,0 +1,8 @@
+#!/bin/bash
+# Test stand-in for dnf over $FAKE_PKGS ("name version" lines): install adds
+# the packages
+echo "dnf $*" >>"${STUB_LOG:-/dev/null}"
+[[ "$1" == install ]] || exit 0
+for n in "${@:2}"; do
+    [[ "$n" == -* ]] || grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
+done

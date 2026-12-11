@@ -116,7 +116,9 @@ ColumnLayout {
         }
     }
 
+    // yay/paru are Arch's; Fedora updates through dnf alone
     SettingsGroup {
+        visible: !DistroService.fedora
         title: I18n.tr("Packages")
 
         SelectRow {

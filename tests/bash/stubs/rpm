@@ -1,0 +1,11 @@
+#!/bin/bash
+# Test stand-in for rpm over $FAKE_PKGS ("name version" lines): -q answers
+# whether each package is installed
+echo "rpm $*" >>"${STUB_LOG:-/dev/null}"
+[[ "$1" == -q ]] || exit 0
+shift
+status=0
+for n in "$@"; do
+    grep -q "^$n " "${FAKE_PKGS:?FAKE_PKGS not set}" || { echo "package $n is not installed"; status=1; }
+done
+exit $status

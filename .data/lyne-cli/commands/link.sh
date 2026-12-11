@@ -8,10 +8,10 @@ _link_hints() {
     for dir in "$@"; do
         case "$dir" in
         kitty | zsh | tmux | fastfetch)
-            command -v "$dir" &>/dev/null || echo "  $dir isn't installed: sudo pacman -S $dir"
+            command -v "$dir" &>/dev/null || echo "  $dir isn't installed: $(lyne_pkg_hint "$dir")"
             ;;
         nvim)
-            command -v nvim &>/dev/null || echo "  Neovim isn't installed: sudo pacman -S neovim"
+            command -v nvim &>/dev/null || echo "  Neovim isn't installed: $(lyne_pkg_hint neovim)"
             ;;
         esac
         case "$dir" in

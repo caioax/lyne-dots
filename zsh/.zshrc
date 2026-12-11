@@ -137,6 +137,18 @@ tmkf() {
 
 # === UPDATES ===
 all-update() {
+    # Fedora: dnf covers the system and its third-party repos, no AUR helper
+    if grep -qsE '^ID(_LIKE)?=.*fedora' /etc/os-release; then
+        echo -e "\e[1;34m:: Updating system packages (dnf)...\e[0m"
+        sudo dnf upgrade --refresh
+        if command -v flatpak &>/dev/null; then
+            echo -e "\e[1;34m:: Updating Flatpak packages...\e[0m"
+            flatpak update
+        fi
+        echo -e "\e[1;32m:: All updates complete!\e[0m"
+        return
+    fi
+
     local STATE_FILE="$HOME/.config/quickshell/state.json"
     local AUR_HELPER="yay"
 

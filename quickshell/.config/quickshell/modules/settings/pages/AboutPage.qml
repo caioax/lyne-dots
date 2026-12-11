@@ -85,7 +85,7 @@ ColumnLayout {
         },
         {
             label: I18n.tr("Packages"),
-            value: info.packages ? info.packages + " (pacman)" : ""
+            value: info.packages ?? ""
         },
         {
             label: I18n.tr("Hyprland"),
@@ -141,7 +141,10 @@ ColumnLayout {
             echo "gpu=$(lspci 2>/dev/null | grep -Ei 'vga|3d' | sed 's/.*: //' | paste -sd ';')"
             echo "memory=$(awk '/MemTotal/ {printf "%.1f GiB", $2/1048576}' /proc/meminfo)"
             echo "uptime=$(cut -d. -f1 /proc/uptime)"
-            echo "packages=$(pacman -Qq 2>/dev/null | wc -l)"
+            # "<count> (<manager>)", from the first package manager found
+            if command -v pacman >/dev/null; then echo "packages=$(pacman -Qq | wc -l) (pacman)"
+            elif command -v rpm >/dev/null; then echo "packages=$(rpm -qa | wc -l) (rpm)"
+            elif command -v dpkg-query >/dev/null; then echo "packages=$(dpkg-query -f '.\\n' -W | wc -l) (dpkg)"; fi
             echo "hyprland=$(hyprctl version -j 2>/dev/null | jq -r .tag)"
             echo "quickshell=$(qs --version 2>/dev/null | head -1 | awk '{print $2}')"
         `]
