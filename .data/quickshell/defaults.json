@@ -173,7 +173,9 @@
         "showStatus": true,
         "showPower": true,
         "showMedia": true,
-        "beforeSleep": true
+        "beforeSleep": true,
+        "howdy": false,
+        "pamService": "lyne-howdy"
     },
     "power": {
         "style": "farewell",
