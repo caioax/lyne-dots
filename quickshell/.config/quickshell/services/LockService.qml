@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Services.Pam
 
 // Session lock: PAM authentication, the password being typed (shared by the
@@ -24,7 +23,8 @@ Singleton {
     property string failMessage: ""
     property int attempts: 0
 
-    // Monitor showing the password field (the others show the clock)
+    // Monitor showing the password field: the primary one, else the focused
+    // one (the others show the clock)
     property string screen: ""
     // Password being typed; every lock surface edits this one
     property string buffer: ""
@@ -90,7 +90,7 @@ Singleton {
     function lock() {
         if (!locked) {
             console.log("[Lock] Locking screen");
-            screen = Hyprland.focusedMonitor?.name ?? "";
+            screen = MonitorsService.primaryOrFocused();
             buffer = "";
             attempts = 0;
             failed = false;

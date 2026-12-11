@@ -7,8 +7,9 @@ import qs.services
 import "../../components/"
 
 // Power menu: dims and blurs every monitor and shows the menu (in the
-// power.style template) on the one that was focused. Clicking the backdrop
-// closes it, or cancels a countdown
+// power.style template) on the primary monitor (Settings › Monitors), else
+// the one that was focused. Clicking the backdrop closes it, or cancels a
+// countdown
 Scope {
     id: root
 
@@ -75,7 +76,7 @@ Scope {
             id: window
 
             required property var modelData
-            // The focused monitor, or the first one if it's unknown
+            // PowerService.screen, or the first one if it's unknown
             readonly property bool hasMenu: {
                 const name = PowerService.screen;
                 const known = Quickshell.screens.some(s => s.name === name);

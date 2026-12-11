@@ -176,3 +176,11 @@ test("mirroring: targets, mirrors of a rule, problems", () => {
     assert.equal(M.mirrorProblem([{ output: "B", label: "Right", mirror: "B" }], []), "Right can't mirror itself");
     assert.equal(M.mirrorProblem([...rules.slice(0, 2), { output: "D", label: "Third", mirror: "B" }], []), "Third mirrors Right, which mirrors another one");
 });
+
+test("primaryOrFocused: the primary monitor while connected, else the focused one", () => {
+    assert.equal(M.primaryOrFocused("DP-2", ["DP-1", "DP-2"], "DP-1"), "DP-2");
+    // Unplugged: the focused one
+    assert.equal(M.primaryOrFocused("HDMI-A-1", ["DP-1", "DP-2"], "DP-1"), "DP-1");
+    // None set
+    assert.equal(M.primaryOrFocused("", ["DP-1", "DP-2"], "DP-2"), "DP-2");
+});
