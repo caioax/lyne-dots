@@ -207,6 +207,5 @@ howdy_setup() {
     lyne_state_set '.lock.howdy = true | .lock.pamService = $service' --arg service "$service" || return 1
 
     echo ""
-    echo "Done. In Settings › Lock screen, click Restart, then lock the screen"
-    echo "and click \"Unlock with Howdy\"."
+    echo "Done. Lock the screen and click \"Unlock with Howdy\"."
 }

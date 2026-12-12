@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.config
 import qs.services
 import "../rows/"
@@ -82,8 +81,7 @@ ColumnLayout {
     }
 
     // Face unlock: off by default, experimental (Howdy 3 is a beta). Its
-    // rows follow the setup: not set up, set up but off, on but waiting for
-    // a restart (Howdy's module loads at start), on
+    // rows follow the setup: not set up, set up but off, on
     SettingsGroup {
         title: I18n.tr("Face unlock (experimental)")
 
@@ -106,20 +104,6 @@ ColumnLayout {
             label: I18n.tr("Face unlock with Howdy")
             description: I18n.tr("An \"Unlock with Howdy\" button under the password; the password always works. Howdy 3 is still a beta")
             path: "lock.howdy"
-        }
-
-        // Turned on in a running shell: Howdy's module loads at start
-        // (scripts/start.sh), so the shell restarts once, no shortcut needed
-        SettingRow {
-            visible: LockService.howdyReady && LockService.howdyEnabled && !LockService.howdyPreloaded
-            label: I18n.tr("Restart the shell")
-            description: I18n.tr("Face unlock starts working after a restart (lyne reload)")
-
-            ActionButton {
-                icon: "\u{f0453}"
-                text: I18n.tr("Restart")
-                onClicked: Quickshell.execDetached(["lyne", "reload"])
-            }
         }
 
         // Set up: save another face or pick another camera
