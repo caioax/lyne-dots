@@ -3,8 +3,6 @@
 # (~/.local/bin/lyne links into the repo), uwsm/env's LYNE_DOTS from its own
 # link; neither needs the repo at ~/.lyne-dots nor the project's zsh
 
-bats_require_minimum_version 1.5.0
-
 load helpers
 
 setup() {
@@ -68,7 +66,7 @@ uwsm_env() {
     assert_output "$HOME/.lyne-dots"
 }
 
-@test "lyne reload and the autostart start Quickshell the same way (scripts/start.sh, 2 jemalloc arenas)" {
+@test "lyne reload and the autostart start Quickshell with 2 jemalloc arenas" {
     # Stand-ins for this test only: the real pkill would hit the user's shell
     mkdir -p "$BATS_TEST_TMPDIR/bin"
     printf '#!/bin/bash\necho "quickshell $* MALLOC_CONF=${MALLOC_CONF:-}" >>"$STUB_LOG"\n' >"$BATS_TEST_TMPDIR/bin/quickshell"
@@ -83,60 +81,6 @@ uwsm_env() {
     assert_line "pkill -KILL -x quickshell"
     assert_line "quickshell  MALLOC_CONF=narenas:2"
 
-    run grep -F 'name = "Quickshell",        command = QS_SCRIPTS .. "/start.sh"' "$REPO/hyprland/.config/hypr/conf/autostart.lua"
+    run grep -F 'name = "Quickshell",        command = "env MALLOC_CONF=narenas:2 quickshell"' "$REPO/hyprland/.config/hypr/conf/autostart.lua"
     assert_success
-    run grep -F 'scripts/start.sh"' "$REPO/.data/lyne-cli/commands/reload.sh"
-    assert_success
-}
-
-@test "apps started by the shell don't inherit its LD_PRELOAD/MALLOC_CONF" {
-    run grep -F 'shellEnv: "unset LD_PRELOAD MALLOC_CONF; ' "$REPO/quickshell/.config/quickshell/services/CursorService.qml"
-    assert_success
-}
-
-# scripts/start.sh with a fake quickshell, PAM folder and module folder
-start_env() {
-    mkdir -p "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/pam.d" "$BATS_TEST_TMPDIR/security" "$HOME/.config/quickshell"
-    printf '#!/bin/bash\necho "LD_PRELOAD=${LD_PRELOAD:-}"\n' >"$BATS_TEST_TMPDIR/bin/quickshell"
-    chmod +x "$BATS_TEST_TMPDIR/bin/quickshell"
-    printf 'auth sufficient pam_howdy.so\nauth include login\n' >"$BATS_TEST_TMPDIR/pam.d/lyne-howdy"
-    : >"$BATS_TEST_TMPDIR/security/pam_howdy.so"
-}
-
-start_qs() {
-    env -u LD_PRELOAD PATH="$BATS_TEST_TMPDIR/bin:$PATH" LYNE_PAM_DIR="$BATS_TEST_TMPDIR/pam.d" \
-        LYNE_PAM_MODULES="$BATS_TEST_TMPDIR/security" "$REPO/quickshell/.config/quickshell/scripts/start.sh" 2>/dev/null
-}
-
-@test "start.sh preloads Howdy's PAM module only with face unlock on and its stack using it" {
-    start_env
-    # Off (the default): nothing preloaded
-    echo '{"lock": {"howdy": false}}' >"$HOME/.config/quickshell/state.json"
-    run start_qs
-    assert_output "LD_PRELOAD="
-    # On, with the default service (lyne-howdy)
-    echo '{"lock": {"howdy": true}}' >"$HOME/.config/quickshell/state.json"
-    run start_qs
-    assert_output "LD_PRELOAD=$BATS_TEST_TMPDIR/security/pam_howdy.so"
-    # On, but the stack has no pam_howdy.so, or the file is missing
-    echo 'auth include login' >"$BATS_TEST_TMPDIR/pam.d/lyne-howdy"
-    run start_qs
-    assert_output "LD_PRELOAD="
-    echo '{"lock": {"howdy": true, "pamService": "missing"}}' >"$HOME/.config/quickshell/state.json"
-    run start_qs
-    assert_output "LD_PRELOAD="
-}
-
-@test "start.sh drops the old shell's Howdy preload (a restart from Settings) and keeps the rest" {
-    start_env
-    echo '{"lock": {"howdy": false}}' >"$HOME/.config/quickshell/state.json"
-    run --separate-stderr env LD_PRELOAD="/opt/a.so:/usr/lib64/security/pam_howdy.so" PATH="$BATS_TEST_TMPDIR/bin:$PATH" \
-        LYNE_PAM_DIR="$BATS_TEST_TMPDIR/pam.d" LYNE_PAM_MODULES="$BATS_TEST_TMPDIR/security" \
-        "$REPO/quickshell/.config/quickshell/scripts/start.sh" 2>/dev/null
-    assert_output "LD_PRELOAD=/opt/a.so"
-    echo '{"lock": {"howdy": true}}' >"$HOME/.config/quickshell/state.json"
-    run --separate-stderr env LD_PRELOAD="$BATS_TEST_TMPDIR/security/pam_howdy.so" PATH="$BATS_TEST_TMPDIR/bin:$PATH" \
-        LYNE_PAM_DIR="$BATS_TEST_TMPDIR/pam.d" LYNE_PAM_MODULES="$BATS_TEST_TMPDIR/security" \
-        "$REPO/quickshell/.config/quickshell/scripts/start.sh" 2>/dev/null
-    assert_output "LD_PRELOAD=$BATS_TEST_TMPDIR/security/pam_howdy.so"
 }

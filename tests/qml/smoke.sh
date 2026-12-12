@@ -722,13 +722,12 @@ EOF
     step "welcome closed" ipc welcome close
     step "what's new" ipc whatsnew open ""
     step "what's new closed" ipc whatsnew close
-    # Face unlock (experimental) is off by default: the lock asks PAM's
-    # password-only "login" stack; turned on without Howdy set up and
-    # start.sh's preload of pam_howdy.so (this sandbox), it stays there
+    # Face unlock (experimental) is off by default: no face stack; turned
+    # on without Howdy set up (this sandbox), it stays off
     check "lock › password only by default" ev_is "login" 'LockService.pamService'
     check "lock › face unlock state read" ev_soon true 'LockService.howdyState !== ""'
     step "lock › face unlock on" ev 'StateService.set("lock.howdy", true); "ok"'
-    check "lock › no face stack without the preload" ev_is "login" 'LockService.pamService'
+    check "lock › no face stack without the setup" ev_is "login" 'LockService.pamService'
     step "lock › face unlock off" ev 'StateService.set("lock.howdy", false); "ok"'
     step "lock" ipc lock lock
     # What a right password does: the lock screen releases the session lock
@@ -755,7 +754,7 @@ EOF
     step "cursor › themes" ev 'CursorService.loaded && CursorService.current !== null ? "ok" : "ERROR cursor themes: " + JSON.stringify(CursorService.themes.map(t => t.id))'
     step "cursor › Adwaita 32" ev 'CursorService.setTheme("Adwaita"); CursorService.setSize(32); "ok"'
     # Apps the launcher starts get the new cursor, not the shell's own
-    check "cursor › launcher env" ev_is "unset LD_PRELOAD MALLOC_CONF; export XCURSOR_THEME='Adwaita' XCURSOR_SIZE=32; " 'CursorService.shellEnv'
+    check "cursor › launcher env" ev_is "export XCURSOR_THEME='Adwaita' XCURSOR_SIZE=32; " 'CursorService.shellEnv'
     check "cursor › env quoting" cursor_quote_ok
     check "cursor › applied" grep -q "gsettings set org.gnome.desktop.interface cursor-theme Adwaita" "$SB/calls.log"
     check "cursor › default theme" grep -qx "Inherits=Adwaita" "$SB/home/.icons/default/index.theme"
