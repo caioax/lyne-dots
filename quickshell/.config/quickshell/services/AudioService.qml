@@ -69,7 +69,8 @@ Singleton {
     readonly property bool muted: sink?.audio?.muted ?? false
     // Highest volume the shell sets (audio.maxVolume, above 1 amplifies)
     readonly property real maxVolume: Config.audioMaxVolume
-    readonly property real volumeStep: 0.05
+    // Change per volume key press or scroll (audio.volumeStep)
+    readonly property real volumeStep: Config.audioVolumeStep
     // Not capped at maxVolume: other apps can set more
     readonly property real volume: Math.max(0, sink?.audio?.volume ?? 0)
     readonly property int percentage: Math.round(volume * 100)

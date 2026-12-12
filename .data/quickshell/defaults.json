@@ -315,7 +315,8 @@
         "bluetooth": true
     },
     "audio": {
-        "maxVolume": 100
+        "maxVolume": 100,
+        "volumeStep": 5
     },
     "brightness": {
         "target": "focused",
