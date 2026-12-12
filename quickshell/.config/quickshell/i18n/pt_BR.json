@@ -846,7 +846,7 @@
     "Howdy isn't set up for the lock": "O Howdy não está configurado para o bloqueio",
     "Howdy unlocks with your face, like Windows Hello; an infrared camera works best. The setup installs it, saves your face and opens a terminal, as it asks for your password": "O Howdy desbloqueia com o seu rosto, como o Windows Hello; uma câmera infravermelha funciona melhor. A configuração o instala, salva o seu rosto e abre um terminal, pois pede a sua senha",
     "Face unlock with Howdy": "Desbloqueio facial com Howdy",
-    "An \"Unlock with Howdy\" button under the password; the password always works. Howdy 3 is still a beta": "Um botão \"Desbloquear com Howdy\" abaixo da senha; a senha sempre funciona. O Howdy 3 ainda é beta",
+    "An \"Unlock with Howdy\" button under the password; the password always works": "Um botão \"Desbloquear com Howdy\" abaixo da senha; a senha sempre funciona",
     "Face and camera": "Rosto e câmera",
     "Runs the setup again: another camera, or save your face again": "Roda a configuração de novo: outra câmera, ou salvar o rosto de novo",
     "Set up again": "Configurar de novo",

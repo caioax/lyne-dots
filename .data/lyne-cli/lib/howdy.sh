@@ -1,7 +1,7 @@
 # howdy.sh - Face unlock with Howdy for the lock screen (experimental)
 #
-# Howdy 3 is still a beta: Arch gets it from the AUR (howdy-git), Fedora from
-# the starfish/howdy-beta COPR. The lock asks PAM for a face only through its
+# Howdy 3: Arch gets it from the AUR (howdy), Fedora from the scottnelson/howdy
+# COPR (no Fedora package yet). The lock asks PAM for a face only through its
 # own service file (lyne-howdy by default: Howdy, then the password), so
 # login, sudo and the other PAM files are never touched.
 #
@@ -103,10 +103,10 @@ howdy_install() {
             echo "   Howdy 3 is in the AUR: install yay or paru first (Settings › Profile & Region)"
             return 1
         }
-        "$helper" -S --needed howdy-git
+        "$helper" -S --needed howdy
         ;;
     dnf)
-        sudo dnf copr enable -y starfish/howdy-beta && sudo dnf install howdy
+        sudo dnf copr enable -y scottnelson/howdy && sudo dnf install howdy
         ;;
     *)
         echo "   Install Howdy 3 from https://github.com/boltgolt/howdy, then run this again"
@@ -129,7 +129,7 @@ howdy_setup() {
 
     echo "Face unlock with Howdy (experimental)"
     echo ""
-    echo "  Howdy 3 is still a beta, and a face is weaker than a password."
+    echo "  A face is weaker than a password."
     echo "  Your password always works on the lock screen. Only the lock uses"
     echo "  face unlock: login and sudo stay as they are."
     echo ""
