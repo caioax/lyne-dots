@@ -32,14 +32,14 @@ setup() {
     assert_line --index 1 --regexp '^auth +include +login$'
 }
 
-@test "install: the AUR helper on Arch, the howdy-beta COPR on Fedora" {
+@test "install: the AUR helper on Arch, the scottnelson/howdy COPR on Fedora" {
     LYNE_HOWDY_MANAGER=pacman run in_lyne howdy -- 'howdy_install'
     assert_success
     LYNE_HOWDY_MANAGER=dnf run in_lyne howdy -- 'howdy_install'
     assert_success
     run cat "$STUB_LOG"
-    assert_line "yay -S --needed howdy-git"
-    assert_line "sudo dnf copr enable -y starfish/howdy-beta"
+    assert_line "yay -S --needed howdy"
+    assert_line "sudo dnf copr enable -y scottnelson/howdy"
     assert_line "sudo dnf install howdy"
 }
 

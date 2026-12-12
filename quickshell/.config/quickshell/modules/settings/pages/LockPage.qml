@@ -80,7 +80,7 @@ ColumnLayout {
         }
     }
 
-    // Face unlock: off by default, experimental (Howdy 3 is a beta). Its
+    // Face unlock: off by default, experimental. Its
     // rows follow the setup: not set up, set up but off, on
     SettingsGroup {
         title: I18n.tr("Face unlock (experimental)")
@@ -102,7 +102,7 @@ ColumnLayout {
         ToggleRow {
             enabled: LockService.howdyReady
             label: I18n.tr("Face unlock with Howdy")
-            description: I18n.tr("An \"Unlock with Howdy\" button under the password; the password always works. Howdy 3 is still a beta")
+            description: I18n.tr("An \"Unlock with Howdy\" button under the password; the password always works")
             path: "lock.howdy"
         }
 
