@@ -79,4 +79,53 @@ ColumnLayout {
             }
         }
     }
+
+    // Face unlock: off by default, experimental. Its
+    // rows follow the setup: not set up, set up but off, on
+    SettingsGroup {
+        title: I18n.tr("Face unlock (experimental)")
+
+        // Not set up yet: what it is and a guided setup
+        SettingRow {
+            visible: LockService.howdyState !== "" && !LockService.howdyReady
+            label: LockService.howdyState === "missing" ? I18n.tr("Howdy isn't installed") : I18n.tr("Howdy isn't set up for the lock")
+            description: I18n.tr("Howdy unlocks with your face, like Windows Hello; an infrared camera works best. The setup installs it, saves your face and opens a terminal, as it asks for your password")
+
+            ActionButton {
+                icon: "\u{f0004}"
+                text: LockService.howdySettingUp ? I18n.tr("Waiting…") : I18n.tr("Set up")
+                opacity: LockService.howdySettingUp ? 0.6 : 1
+                onClicked: LockService.setUpHowdy()
+            }
+        }
+
+        ToggleRow {
+            enabled: LockService.howdyReady
+            label: I18n.tr("Face unlock with Howdy")
+            description: I18n.tr("An \"Unlock with Howdy\" button under the password; the password always works")
+            path: "lock.howdy"
+        }
+
+        // Set up: save another face or pick another camera
+        SettingRow {
+            visible: LockService.howdyReady
+            label: I18n.tr("Face and camera")
+            description: I18n.tr("Runs the setup again: another camera, or save your face again")
+
+            ActionButton {
+                icon: "\u{f0004}"
+                text: LockService.howdySettingUp ? I18n.tr("Waiting…") : I18n.tr("Set up again")
+                opacity: LockService.howdySettingUp ? 0.6 : 1
+                onClicked: LockService.setUpHowdy()
+            }
+        }
+
+        TextFieldRow {
+            visible: LockService.howdyReady && LockService.howdyEnabled
+            label: I18n.tr("PAM service")
+            description: I18n.tr("The file in /etc/pam.d the lock uses for a face: Howdy first, then the password")
+            path: "lock.pamService"
+            placeholder: "lyne-howdy"
+        }
+    }
 }

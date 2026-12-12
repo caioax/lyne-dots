@@ -722,6 +722,13 @@ EOF
     step "welcome closed" ipc welcome close
     step "what's new" ipc whatsnew open ""
     step "what's new closed" ipc whatsnew close
+    # Face unlock (experimental) is off by default: no face stack; turned
+    # on without Howdy set up (this sandbox), it stays off
+    check "lock › password only by default" ev_is "login" 'LockService.pamService'
+    check "lock › face unlock state read" ev_soon true 'LockService.howdyState !== ""'
+    step "lock › face unlock on" ev 'StateService.set("lock.howdy", true); "ok"'
+    check "lock › no face stack without the setup" ev_is "login" 'LockService.pamService'
+    step "lock › face unlock off" ev 'StateService.set("lock.howdy", false); "ok"'
     step "lock" ipc lock lock
     # What a right password does: the lock screen releases the session lock
     step "unlock" ev 'LockService.authSucceeded()'
