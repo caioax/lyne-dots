@@ -941,6 +941,8 @@
     "Volume": "Volume",
     "Maximum volume": "Volume máximo",
     "Above 100% the shell amplifies in software, which can distort; the OSD shows the boost in the warning color": "Acima de 100% o shell amplifica por software, o que pode distorcer; o OSD mostra o reforço na cor de aviso",
+    "Volume step": "Passo do volume",
+    "How much the volume keys and scrolling change the volume": "Quanto as teclas de volume e a rolagem mudam o volume",
     "Card in the middle, a strip on a screen edge, or a full-screen goodbye": "Cartão no meio, uma faixa na borda da tela ou uma despedida em tela cheia",
     "Side strip": "Faixa lateral",
     "Farewell": "Despedida",

@@ -201,5 +201,15 @@ ColumnLayout {
             stepSize: 5
             format: v => v + "%"
         }
+
+        StepperRow {
+            label: I18n.tr("Volume step")
+            description: I18n.tr("How much the volume keys and scrolling change the volume")
+            path: "audio.volumeStep"
+            from: 1
+            to: 10
+            stepSize: 1
+            format: v => v + "%"
+        }
     }
 }

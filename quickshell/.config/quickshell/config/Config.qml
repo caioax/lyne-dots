@@ -339,4 +339,6 @@ Singleton {
     // ========================================================================
     // Highest volume the shell sets, 1 = 100% (audio.maxVolume is a percent)
     readonly property real audioMaxVolume: getState("audio.maxVolume", 100) / 100
+    // Change per volume key press or scroll, 0.05 = 5% (audio.volumeStep is a percent)
+    readonly property real audioVolumeStep: getState("audio.volumeStep", 5) / 100
 }
