@@ -84,3 +84,35 @@ uwsm_env() {
     run grep -F 'name = "Quickshell",        command = "env MALLOC_CONF=narenas:2 quickshell"' "$REPO/hyprland/.config/hypr/conf/autostart.lua"
     assert_success
 }
+
+# The command of an essential program in conf/autostart.lua, from the list
+# it writes for Settings ($XDG_RUNTIME_DIR/lyne-autostart.json)
+autostart_command() {
+    (cd "$REPO/hyprland/.config/hypr" && XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" lua -e '
+        hl = setmetatable({}, { __index = function() return function() end end })
+        package.loaded["conf/variables"] = { scriptPath = "" }
+        dofile("conf/autostart.lua")') || return 1
+    jq -er --arg n "$1" '.system[] | select(.name == $n) | .command' "$BATS_TEST_TMPDIR/lyne-autostart.json"
+}
+
+@test "the autostart's polkit agent and KDE app cache work without KDE's files (Fedora's paths)" {
+    # Neither KDE agent here (/usr/lib is Arch's path, /usr/libexec/kf6
+    # Fedora's): hyprpolkitagent's user unit starts instead
+    [[ ! -e /usr/lib/polkit-kde-authentication-agent-1 && ! -e /usr/libexec/kf6/polkit-kde-authentication-agent-1 ]] || skip "a KDE polkit agent is installed"
+    cmd="$(autostart_command "Polkit agent")"
+    [[ "$cmd" == *"/usr/libexec/kf6/polkit-kde-authentication-agent-1"* ]]
+    eval "$cmd"
+    run cat "$STUB_LOG"
+    assert_line "systemctl --user start hyprpolkitagent.service"
+
+    # kbuildsycoca6 runs when kservice is installed (the stand-in) and is
+    # skipped quietly when it isn't (no "not found" in Hyprland's log)
+    cmd="$(autostart_command "KDE app cache")"
+    eval "$cmd"
+    run cat "$STUB_LOG"
+    assert_line "kbuildsycoca6 "
+    mkdir "$BATS_TEST_TMPDIR/sh-only"
+    ln -s "$(command -v sh)" "$BATS_TEST_TMPDIR/sh-only/sh"
+    run env PATH="$BATS_TEST_TMPDIR/sh-only" "$(command -v sh)" -c "$cmd"
+    assert_output ""
+}
