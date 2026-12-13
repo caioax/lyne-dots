@@ -26,3 +26,24 @@ setup() {
     run in_lyne distro -- 'lyne_distro'
     assert_output arch
 }
+
+# tmux's prefix + G popup command, run as the popup would with no lazygit
+# in PATH (only sh) and the repo at LYNE_DOTS
+lazygit_popup() {
+    local cmd
+    cmd="$(sed -n "s/^bind -N \"Lazygit in the pane's folder (popup)\" G display-popup .* '\(.*\)'\$/\1/p" "$REPO/tmux/.tmux.conf")"
+    [[ -n "$cmd" ]] || return 1
+    mkdir -p "$BATS_TEST_TMPDIR/sh-only"
+    ln -sf "$(command -v sh)" "$BATS_TEST_TMPDIR/sh-only/sh"
+    env -i HOME="$HOME" PATH="$BATS_TEST_TMPDIR/sh-only" LYNE_DOTS="$REPO" \
+        LYNE_OS_RELEASE="$LYNE_OS_RELEASE" "$(command -v sh)" -c "$cmd" </dev/null
+}
+
+@test "tmux's lazygit popup hints the family's install command" {
+    printf 'ID=fedora\n' >"$LYNE_OS_RELEASE"
+    run lazygit_popup
+    assert_output "lazygit is not installed: sudo dnf install lazygit"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run lazygit_popup
+    assert_output "lazygit is not installed: sudo pacman -S lazygit"
+}

@@ -15,8 +15,16 @@ export XDG_CURRENT_DESKTOP=Hyprland
 export XDG_SESSION_TYPE=wayland
 export XDG_SESSION_DESKTOP=Hyprland
 
-# Ensures app menus follow the Arch standard
-export XDG_MENU_PREFIX=arch-
+# Arch ships its menu as arch-applications.menu (KDE apps need it to list
+# apps); other distros use the plain applications.menu, which the prefix
+# would hide. Looked up in XDG_CONFIG_DIRS (/etc/xdg) like the menu itself
+for _lyne_dir in $(printf '%s' "${XDG_CONFIG_DIRS:-/etc/xdg}" | tr ':' ' '); do
+    if [ -f "$_lyne_dir/menus/arch-applications.menu" ]; then
+        export XDG_MENU_PREFIX=arch-
+        break
+    fi
+done
+unset _lyne_dir
 
 # ------------------------------------------------------------------------------
 # TOOLKITS (GTK & QT)

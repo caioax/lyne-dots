@@ -85,6 +85,22 @@ uwsm_env() {
     assert_success
 }
 
+# XDG_MENU_PREFIX from uwsm/env under sh, with the menus in $1 (XDG_CONFIG_DIRS)
+uwsm_menu_prefix() {
+    env -i HOME="$HOME" PATH=/usr/bin:/bin XDG_CONFIG_DIRS="$1" \
+        sh -c '. "$1" && printf "%s\n" "${XDG_MENU_PREFIX-unset}"' _ "$REPO/hyprland/.config/uwsm/env"
+}
+
+@test "uwsm/env sets XDG_MENU_PREFIX=arch- only where Arch's menu is (Fedora has applications.menu)" {
+    mkdir -p "$BATS_TEST_TMPDIR/arch/menus" "$BATS_TEST_TMPDIR/fedora/menus"
+    : >"$BATS_TEST_TMPDIR/arch/menus/arch-applications.menu"
+    : >"$BATS_TEST_TMPDIR/fedora/menus/applications.menu"
+    run uwsm_menu_prefix "$BATS_TEST_TMPDIR/fedora"
+    assert_output unset
+    run uwsm_menu_prefix "$BATS_TEST_TMPDIR/fedora:$BATS_TEST_TMPDIR/arch"
+    assert_output arch-
+}
+
 # The command of an essential program in conf/autostart.lua, from the list
 # it writes for Settings ($XDG_RUNTIME_DIR/lyne-autostart.json)
 autostart_command() {
