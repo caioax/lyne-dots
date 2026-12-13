@@ -16,7 +16,10 @@ case "${1:-}" in
         ;;
 esac
 
-if ! command -v chromium &>/dev/null; then
+# Fedora's chromium package names its command chromium-browser
+local chromium
+chromium="$(command -v chromium || command -v chromium-browser)"
+if [[ -z "$chromium" ]]; then
     echo "lyne whatsapp: chromium isn't installed ($(lyne_pkg_hint chromium))" >&2
     notify-send -a "WhatsApp" -i whatsapp "Chromium isn't installed" "WhatsApp Web needs it: $(lyne_pkg_hint chromium)" 2>/dev/null
     return 1
@@ -53,5 +56,5 @@ else
     mv "$extension.new" "$extension"
 fi
 
-exec chromium --app=https://web.whatsapp.com --user-data-dir="$profile" \
+exec "$chromium" --app=https://web.whatsapp.com --user-data-dir="$profile" \
     --load-extension="$extension" --no-first-run --no-default-browser-check "$@"

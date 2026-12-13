@@ -600,12 +600,13 @@ Singleton {
                 iconHint = name.startsWith("/") ? "" : name;
             }
 
-            // Chromium web apps (the WhatsApp special) send as "Chromium" with a
+            // Chromium web apps (the WhatsApp special; Fedora's desktop entry is
+            // chromium-browser) send as "Chromium" with a
             // link to the site on top of the body and the page's picture as the
             // app icon: name them after their special (or the site), drop the
             // link and show the picture as the image
             let appIconHint = notification.appIcon;
-            const site = notification.desktopEntry === "chromium" ? body.match(/^<a href="https?:\/\/([^/"]+)\/?">[^<]*<\/a>\s*/) : null;
+            const site = /^chromium(-browser)?$/.test(notification.desktopEntry ?? "") ? body.match(/^<a href="https?:\/\/([^/"]+)\/?">[^<]*<\/a>\s*/) : null;
             if (site) {
                 const host = site[1];
                 // Chromium names an app window chrome-<site>__-Default
