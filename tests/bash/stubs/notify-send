@@ -1,3 +1,13 @@
 #!/bin/bash
-# Test stand-in: logs the call
+# Test stand-in: logs the call. With -p (print the id, then wait for an
+# action) it answers with the first line of $FAKE_NOTIFY_ACTIONS, taken out:
+# the button "clicked" (none left: closed without one)
 echo "notify-send $*" >>"${STUB_LOG:-/dev/null}"
+[[ " $* " == *" -p "* ]] || exit 0
+echo 7
+actions="${FAKE_NOTIFY_ACTIONS:-}"
+if [[ -s "$actions" ]]; then
+    head -n 1 "$actions"
+    sed -i 1d "$actions"
+fi
+exit 0

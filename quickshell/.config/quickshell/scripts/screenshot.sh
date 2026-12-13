@@ -5,7 +5,7 @@
 #
 # Usage: screenshot.sh ACTION SOURCE GEOMETRY FOLDER NAME [TEMP_FILE...]
 #   ACTION     save (file + clipboard) | copy (clipboard only) | edit (satty
-#              first) | ocr:<langs> (copies the text, tesseract languages
+#              first; saved as it is when there's no satty) | ocr:<langs> (copies the text, tesseract languages
 #              joined by +, like ocr:eng+por)
 #   SOURCE     capture of the whole monitor; GEOMETRY  WxH+X+Y in its pixels
 #   FOLDER     where to save; empty = <XDG pictures dir>/Screenshots
@@ -89,6 +89,20 @@ edit() {
     satty --filename "$1" --output-filename "$1" --early-exit --init-tool brush --disable-notifications
 }
 
+# No satty (Fedora has no package of it): the capture stays as it is, and a
+# notification says where the editor comes from (lyne_pkg_hint, from the
+# dotfiles this script is linked from)
+no_editor() {
+    lib="$(dirname "$(realpath "$0")")/../../../../.data/lyne-cli/lib/pkg.sh"
+    hint="$(bash -c '. "$1" && lyne_pkg_hint satty' sh "$lib" 2>/dev/null)"
+    notify-send -a Screenshot -i org.xfce.screenshooter "${LYNE_T_NO_EDITOR:-No screenshot editor}" \
+        "${LYNE_T_NO_EDITOR_BODY:-The screenshot is kept as it is. The editor is satty:}${hint:+ $hint}"
+}
+if [ "$action" = edit ] && ! command -v satty >/dev/null; then
+    no_editor
+    action=save
+fi
+
 # Closing satty without saving drops the capture
 if [ "$action" = edit ]; then
     edited="$cache/.edit-$$.png"
@@ -145,8 +159,12 @@ $shown")"
         break
         ;;
     edit)
-        edit "$out"
-        wl-copy --type image/png <"$out"
+        if command -v satty >/dev/null; then
+            edit "$out"
+            wl-copy --type image/png <"$out"
+        else
+            no_editor
+        fi
         ;;
     save)
         mkdir -p "$folder" || break

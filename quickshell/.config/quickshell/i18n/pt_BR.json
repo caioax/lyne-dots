@@ -218,6 +218,8 @@
     "copied to the clipboard": "copiada para a área de transferência",
     "Screenshot copied": "Captura de tela copiada",
     "not saved to a file": "não salva em arquivo",
+    "No screenshot editor": "Sem editor de capturas de tela",
+    "The screenshot is kept as it is. The editor is satty:": "A captura de tela fica como está. O editor é o satty:",
     "Keep these display settings?": "Manter essas configurações de tela?",
     "Going back to the previous ones in %1 s": "Voltando às anteriores em %1 s",
     "revert": "reverter",

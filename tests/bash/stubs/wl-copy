@@ -1,0 +1,5 @@
+#!/bin/bash
+# Test stand-in for wl-copy: logs the call and drops what it was given, so
+# no test reaches the user's clipboard
+echo "wl-copy $*" >>"${STUB_LOG:-/dev/null}"
+[[ -t 0 ]] || cat >/dev/null
