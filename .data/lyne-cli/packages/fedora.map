@@ -8,6 +8,11 @@
 #   flathub:COMMAND         WHAT = the Flathub app ID; lyne adds a
 #                           ~/.local/bin/COMMAND that runs it, named like
 #                           the Arch package's command
+#   lyne:nerd-font          WHAT = a Nerd Fonts archive name: lyne downloads it
+#                           (the release in lib/pkg.sh) into
+#                           ~/.local/share/fonts/NerdFonts
+#   lyne:cursor             WHAT = a cursor theme archive URL: lyne downloads
+#                           it and runs lyne cursor install (bsdtar) on it
 #   none                    no Fedora package: WHAT is the hint shown instead
 #   skip                    not needed on Fedora
 #
@@ -65,8 +70,8 @@ npm                          fedora  nodejs-npm
 # --- fonts ---
 # Fedora's cascadia-code-nf-fonts is family "Cascadia Code NF"; the configs
 # ask for "CaskaydiaCove Nerd Font", which only the release archive has
-ttf-cascadia-code-nerd       none    unpack https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz into ~/.local/share/fonts
-ttf-nerd-fonts-symbols       none    unpack https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.tar.xz into ~/.local/share/fonts
+ttf-cascadia-code-nerd       lyne:nerd-font  CascadiaCode
+ttf-nerd-fonts-symbols       lyne:nerd-font  NerdFontsSymbolsOnly
 noto-fonts                   fedora  google-noto-sans-fonts google-noto-serif-fonts
 noto-fonts-cjk               fedora  google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts
 noto-fonts-emoji             fedora  google-noto-color-emoji-fonts
@@ -113,7 +118,7 @@ gtk-update-icon-cache        fedora  gtk-update-icon-cache
 git                          fedora  git
 # Plain qt6ct (no -kde on Fedora) gets the palette and icons too (tested)
 qt6ct-kde                    fedora  qt6ct
-bibata-cursor-theme          none    download https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz and run lyne cursor install on it (needs bsdtar: sudo dnf install bsdtar)
+bibata-cursor-theme          lyne:cursor     https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz
 
 # --- utils ---
 wl-clipboard                 fedora  wl-clipboard
@@ -140,6 +145,8 @@ flatpak                      fedora  flatpak
 
 # --- migrations and other lyne commands ---
 stow                         fedora  stow
+# bsdtar, for lyne cursor install
+libarchive                   fedora  bsdtar
 zapzap                       flathub:zapzap  com.rtosta.zapzap
 adw-gtk3                     fedora  adw-gtk3-theme
 v4l-utils                    fedora  v4l-utils

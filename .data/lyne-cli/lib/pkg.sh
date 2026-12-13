@@ -4,7 +4,8 @@
 # the maps in .data/lyne-cli/packages say what it is elsewhere:
 #   arch.map     the Arch exceptions (AUR packages)
 #   fedora.map   the Fedora names and where they come from (Fedora, a COPR,
-#                RPM Fusion free, Flathub) or a hint when there's none
+#                RPM Fusion free, Flathub, a download lyne makes itself: the
+#                Nerd Fonts, the cursor theme) or a hint when there's none
 #
 #   lyne_pkg_installed KEY...   0 when every KEY is installed (a key `none`
 #                               or unmapped on Fedora counts as missing,
@@ -35,6 +36,10 @@ _LYNE_PKG_LIB="${BASH_SOURCE[0]%/*}"
 source "$_LYNE_PKG_LIB/distro.sh"
 
 LYNE_PKG_FLATHUB_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
+# The Nerd Fonts release lyne:nerd-font installs (a new one: they download
+# again)
+LYNE_PKG_NERD_FONTS_VERSION="v3.5.1"
+LYNE_PKG_NERD_FONTS_URL="https://github.com/ryanoasis/nerd-fonts/releases/download"
 
 _lyne_pkg_maps() {
     echo "${LYNE_PKG_MAPS:-$_LYNE_PKG_LIB/../packages}"
@@ -94,6 +99,7 @@ lyne_pkg_installed() {
         skip) ;;
         none) return 1 ;;
         flathub:*) flatpak info "$what" &>/dev/null || return 1 ;;
+        lyne:*) _lyne_pkg_lyne installed "${src#lyne:}" "$what" || return 1 ;;
         *)
             # shellcheck disable=SC2086 # the names, split
             _lyne_pkg_rpm_installed $what || return 1
@@ -136,6 +142,7 @@ lyne_pkg_hint() {
             fedora+rpmfusion-free) rpmfusion+=("$what") ;;
             copr:*) copr[${src#copr:}]+="${copr[${src#copr:}]:+ }$what" ;;
             flathub:*) parts+=("flatpak install flathub $what") ;;
+            lyne:*) parts+=("$(_lyne_pkg_lyne hint "${src#lyne:}" "$what")") ;;
             esac
         done
         ((${#dnf[@]})) && parts=("sudo dnf install ${dnf[*]}" "${parts[@]}")
@@ -217,7 +224,7 @@ _lyne_pkg_install_arch() {
 }
 
 _lyne_pkg_install_fedora() {
-    local key entry src what rc=0 names=() flat=() order=() n
+    local key entry src what rc=0 names=() flat=() order=() lyne=() n
     local -A coprs=() keys_of=()
     local rpmfusion_keys=""
     for key in "$@"; do
@@ -234,6 +241,10 @@ _lyne_pkg_install_fedora() {
             ;;
         flathub:*)
             flat+=("${src#flathub:} $what")
+            continue
+            ;;
+        lyne:*)
+            lyne+=("${src#lyne:} $what")
             continue
             ;;
         esac
@@ -287,7 +298,95 @@ _lyne_pkg_install_fedora() {
         fi
         _lyne_pkg_shim "$cmd" "$app" || rc=1
     done
+
+    # Downloads, last: the dnf packages they need are in by now
+    local type arg
+    for entry in "${lyne[@]}"; do
+        read -r type arg <<<"$entry"
+        _lyne_pkg_lyne installed "$type" "$arg" && continue
+        _lyne_pkg_lyne install "$type" "$arg" || rc=1
+    done
     return $rc
+}
+
+# --- Downloads lyne makes itself (fedora.map source lyne:TYPE) ---
+
+# _lyne_pkg_lyne installed|install|hint TYPE ARG
+_lyne_pkg_lyne() {
+    case "$2" in
+    nerd-font) _lyne_pkg_nerd_font "$1" "$3" ;;
+    cursor) _lyne_pkg_cursor "$1" "$3" ;;
+    *)
+        [[ "$1" == hint ]] && return 0
+        echo "   unknown source lyne:$2 in fedora.map"
+        return 1
+        ;;
+    esac
+}
+
+# _lyne_pkg_download URL FILE: what the dry run only reports
+_lyne_pkg_download() {
+    if [[ -n "${LYNE_DRY_RUN:-}" ]]; then
+        echo "[dry-run] would download $1"
+        return 0
+    fi
+    curl -fsSL --retry 2 -o "$2" "$1"
+}
+
+# _lyne_pkg_nerd_font installed|install|hint NAME: the release's NAME.tar.xz
+# in ~/.local/share/fonts/NerdFonts/NAME, with the version in .lyne-version
+_lyne_pkg_nerd_font() {
+    local fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFonts"
+    local dir="$fonts/$2" url="$LYNE_PKG_NERD_FONTS_URL/$LYNE_PKG_NERD_FONTS_VERSION/$2.tar.xz"
+    case "$1" in
+    installed) [[ "$(cat "$dir/.lyne-version" 2>/dev/null)" == "$LYNE_PKG_NERD_FONTS_VERSION" ]] ;;
+    hint) echo "unpack $url into ~/${dir#"$HOME"/}" ;;
+    install)
+        echo "   Installing the Nerd Font $2 $LYNE_PKG_NERD_FONTS_VERSION into ~/${dir#"$HOME"/}"
+        [[ -z "${LYNE_DRY_RUN:-}" ]] || { _lyne_pkg_download "$url"; return 0; }
+        local tmp ok=0
+        # Next to it, so the font moves in with a rename once complete
+        mkdir -p "$fonts" && tmp="$(mktemp -d "$fonts/.lyne-download.XXXXXX")" || return 1
+        if _lyne_pkg_download "$url" "$tmp/font.tar.xz" &&
+            mkdir "$tmp/font" && tar -xf "$tmp/font.tar.xz" -C "$tmp/font" &&
+            echo "$LYNE_PKG_NERD_FONTS_VERSION" >"$tmp/font/.lyne-version"; then
+            rm -rf "$dir" && mv "$tmp/font" "$dir" && ok=1
+        fi
+        rm -rf "$tmp"
+        if ((!ok)); then
+            echo "   $2 wasn't installed: couldn't download or unpack $url"
+            return 1
+        fi
+        fc-cache -f "$dir" >/dev/null 2>&1 || true
+        ;;
+    esac
+}
+
+# _lyne_pkg_cursor installed|install|hint URL: the cursor theme in the
+# archive (named like its theme), through lyne cursor install
+_lyne_pkg_cursor() {
+    local file="${2##*/}"
+    local id="${file%%.tar*}"
+    case "$1" in
+    installed) (source "$_LYNE_PKG_LIB/cursor.sh" && cursor_has "$id") ;;
+    hint) echo "download $2 and run lyne cursor install on it (needs bsdtar: $(lyne_pkg_hint libarchive))" ;;
+    install)
+        echo "   Installing the cursor theme $id"
+        [[ -z "${LYNE_DRY_RUN:-}" ]] || { _lyne_pkg_download "$2"; return 0; }
+        lyne_pkg_install libarchive || return 1
+        local tmp rc=0
+        tmp="$(mktemp -d)" || return 1
+        if ! _lyne_pkg_download "$2" "$tmp/$file"; then
+            echo "   $id wasn't installed: couldn't download $2"
+            rc=1
+        elif ! (source "$_LYNE_PKG_LIB/cursor.sh" && cursor_install "$tmp/$file" >/dev/null); then
+            echo "   $id wasn't installed: lyne cursor install refused $file"
+            rc=1
+        fi
+        rm -rf "$tmp"
+        return $rc
+        ;;
+    esac
 }
 
 lyne_pkg_install() {

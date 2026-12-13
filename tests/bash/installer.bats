@@ -453,7 +453,11 @@ fedora() {
     grep -qx 'exec flatpak run app.zen_browser.zen "$@"' "$DRY/.local/bin/zen-browser"
     # No Fedora package: the hint, the step still ok
     assert_line --regexp '^   satty: satty isn.t packaged for Fedora'
-    assert_line --regexp '^   bibata-cursor-theme: download https://'
+    # What lyne downloads itself, only named in a dry run
+    assert_line "[dry-run] would download https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz"
+    assert_line "[dry-run] would download https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.tar.xz"
+    # The cursor theme is there already (setup): not downloaded
+    refute_line --partial "Bibata_Cursor"
     refute_line --regexp '(pacman -S|yay|paru|makepkg)'
     refute_line --partial "AUR helper set to"
 }

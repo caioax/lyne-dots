@@ -55,6 +55,8 @@ map_keys() { grep -v '^[[:space:]]*\(#\|$\)' "$MAPS/$1.map" | awk '{print $1}' |
         if (NF < 3) { print "nothing after the source: " $0; next }
         if (src == "fedora" || src == "fedora+rpmfusion-free" || src == "none") next
         if (src ~ /^copr:[^\/ ]+\/[^\/ ]+$/) next
+        if (src == "lyne:nerd-font" && NF == 3 && $3 ~ /^[A-Za-z0-9]+$/) next
+        if (src == "lyne:cursor" && NF == 3 && $3 ~ /^https:\/\/.*\.tar\.[a-z]+$/) next
         if (src ~ /^flathub:[a-z0-9-]+$/ && NF == 3 && $3 ~ /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/) next
         print "bad line: " $0
     }' "$MAPS/fedora.map"
@@ -207,6 +209,111 @@ map_keys() { grep -v '^[[:space:]]*\(#\|$\)' "$MAPS/$1.map" | awk '{print $1}' |
     assert_output ""
 }
 
+# downloads: archives the curl stand-in serves, a Nerd Font and a cursor
+# theme, like the releases lay them out
+downloads() {
+    export FAKE_DOWNLOADS="$BATS_TEST_TMPDIR/downloads"
+    local src="$BATS_TEST_TMPDIR/src"
+    mkdir -p "$FAKE_DOWNLOADS" "$src/font" "$src/Bibata-Modern-Classic/cursors"
+    echo font >"$src/font/CaskaydiaCoveNerdFont-Regular.ttf"
+    echo license >"$src/font/LICENSE"
+    tar -cJf "$FAKE_DOWNLOADS/CascadiaCode.tar.xz" -C "$src/font" .
+    : >"$src/Bibata-Modern-Classic/cursors/left_ptr"
+    printf '[Icon Theme]\nName=Bibata-Modern-Classic\n' >"$src/Bibata-Modern-Classic/index.theme"
+    tar -cJf "$FAKE_DOWNLOADS/Bibata-Modern-Classic.tar.xz" -C "$src" Bibata-Modern-Classic
+    # Only the user's icons: no system theme counts
+    export LYNE_ICON_DIRS="$HOME/.local/share/icons"
+}
+
+@test "Fedora: a Nerd Font from its release into ~/.local/share/fonts/NerdFonts, again only for a new version" {
+    fedora
+    downloads
+    local dir="$HOME/.local/share/fonts/NerdFonts/CascadiaCode"
+    run in_lyne pkg -- 'lyne_pkg_install ttf-cascadia-code-nerd'
+    assert_success
+    assert_output "   Installing the Nerd Font CascadiaCode v3.5.1 into ~/.local/share/fonts/NerdFonts/CascadiaCode"
+    grep -qx "curl -fsSL --retry 2 -o .* https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz" "$STUB_LOG"
+    grep -qx "fc-cache -f $dir" "$STUB_LOG"
+    [[ -f "$dir/CaskaydiaCoveNerdFont-Regular.ttf" ]]
+    assert_equal "$(cat "$dir/.lyne-version")" v3.5.1
+    assert_equal "$(ls -A "${dir%/*}")" CascadiaCode
+    run in_lyne pkg -- 'lyne_pkg_installed ttf-cascadia-code-nerd'
+    assert_success
+    # Installed: nothing downloaded
+    : >"$STUB_LOG"
+    run in_lyne pkg -- 'lyne_pkg_install ttf-cascadia-code-nerd'
+    assert_success
+    run grep -c curl "$STUB_LOG"
+    assert_output 0
+    # An older release: replaced, its stray files gone
+    echo v3.4.0 >"$dir/.lyne-version"
+    : >"$dir/old.ttf"
+    run in_lyne pkg -- 'lyne_pkg_installed ttf-cascadia-code-nerd'
+    assert_failure
+    run in_lyne pkg -- 'lyne_pkg_missing ttf-cascadia-code-nerd'
+    assert_output ttf-cascadia-code-nerd
+    run in_lyne pkg -- 'lyne_pkg_install ttf-cascadia-code-nerd'
+    assert_success
+    assert_equal "$(cat "$dir/.lyne-version")" v3.5.1
+    [[ ! -e "$dir/old.ttf" ]]
+}
+
+@test "Fedora: a download that fails returns 1 and keeps the font there was" {
+    fedora
+    downloads
+    local fonts="$HOME/.local/share/fonts/NerdFonts"
+    run in_lyne pkg -- 'lyne_pkg_install ttf-nerd-fonts-symbols'
+    assert_failure
+    assert_line --partial "NerdFontsSymbolsOnly wasn't installed: couldn't download or unpack https://"
+    assert_equal "$(ls -A "$fonts")" ""
+    # Not an archive: the old version stays
+    mkdir -p "$fonts/NerdFontsSymbolsOnly"
+    echo v3.4.0 >"$fonts/NerdFontsSymbolsOnly/.lyne-version"
+    echo "not a tarball" >"$FAKE_DOWNLOADS/NerdFontsSymbolsOnly.tar.xz"
+    run in_lyne pkg -- 'lyne_pkg_install ttf-nerd-fonts-symbols'
+    assert_failure
+    assert_equal "$(cat "$fonts/NerdFontsSymbolsOnly/.lyne-version")" v3.4.0
+    assert_equal "$(ls -A "$fonts")" NerdFontsSymbolsOnly
+    run grep -c fc-cache "$STUB_LOG"
+    assert_output 0
+}
+
+@test "Fedora: the cursor theme downloaded and installed by lyne cursor install, bsdtar first" {
+    fedora
+    downloads
+    run in_lyne pkg -- 'lyne_pkg_install bibata-cursor-theme'
+    assert_success
+    assert_output --partial "Installing the cursor theme Bibata-Modern-Classic"
+    grep -qx "sudo dnf install -y bsdtar" "$STUB_LOG"
+    grep -qx "curl -fsSL --retry 2 -o .*/Bibata-Modern-Classic.tar.xz https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" "$STUB_LOG"
+    [[ -f "$HOME/.local/share/icons/Bibata-Modern-Classic/cursors/left_ptr" ]]
+    run in_lyne pkg -- 'lyne_pkg_installed bibata-cursor-theme'
+    assert_success
+    : >"$STUB_LOG"
+    run in_lyne pkg -- 'lyne_pkg_install bibata-cursor-theme'
+    assert_success
+    run grep -c curl "$STUB_LOG"
+    assert_output 0
+    # An archive with no cursor theme: refused, 1
+    rm -rf "$HOME/.local/share/icons/Bibata-Modern-Classic"
+    tar -cJf "$FAKE_DOWNLOADS/Bibata-Modern-Classic.tar.xz" -C "$BATS_TEST_TMPDIR/src" font
+    run in_lyne pkg -- 'lyne_pkg_install bibata-cursor-theme'
+    assert_failure
+    assert_line --partial "Bibata-Modern-Classic wasn't installed: lyne cursor install refused Bibata-Modern-Classic.tar.xz"
+}
+
+@test "Fedora: the dry run only says what it would download" {
+    fedora
+    downloads
+    LYNE_DRY_RUN=1 run in_lyne pkg -- 'lyne_pkg_install ttf-cascadia-code-nerd bibata-cursor-theme'
+    assert_success
+    assert_line "[dry-run] would download https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz"
+    assert_line "[dry-run] would download https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz"
+    run grep -c "curl\|dnf install" "$STUB_LOG"
+    assert_output 0
+    [[ ! -e "$HOME/.local/share/fonts" && ! -e "$HOME/.local/share/icons" ]]
+}
+
 @test "hints: one line per family, from the maps" {
     run in_lyne pkg -- 'lyne_pkg_hint tmux mpvpaper'
     assert_output "sudo pacman -S tmux; yay -S mpvpaper"
@@ -223,4 +330,7 @@ map_keys() { grep -v '^[[:space:]]*\(#\|$\)' "$MAPS/$1.map" | awk '{print $1}' |
     assert_output "unrar is in RPM Fusion nonfree (https://rpmfusion.org/Configuration), then: sudo dnf install unrar"
     run in_lyne pkg -- 'lyne_pkg_hint archlinux-xdg-menu'
     assert_output ""
+    # What lyne downloads itself
+    run in_lyne pkg -- 'lyne_pkg_hint ttf-cascadia-code-nerd bibata-cursor-theme'
+    assert_output "unpack https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz into ~/.local/share/fonts/NerdFonts/CascadiaCode; download https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz and run lyne cursor install on it (needs bsdtar: sudo dnf install bsdtar)"
 }

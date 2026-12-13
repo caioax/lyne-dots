@@ -1,0 +1,21 @@
+#!/bin/bash
+# Test stand-in for curl: never reaches the network. -o FILE URL gets the
+# file named like the URL's last part from $FAKE_DOWNLOADS (a folder), or
+# fails like a 404 when there's none there
+echo "curl $*" >>"${STUB_LOG:-/dev/null}"
+out="" url=""
+while (($#)); do
+    case "$1" in
+    -o) out="$2"; shift ;;
+    --retry | -m | --max-time | -H | -A) shift ;;
+    -*) ;;
+    *) url="$1" ;;
+    esac
+    shift
+done
+src="${FAKE_DOWNLOADS:-/nonexistent}/${url##*/}"
+if [[ -z "$url" || ! -f "$src" ]]; then
+    echo "curl: (22) The requested URL returned error: 404" >&2
+    exit 22
+fi
+if [[ -n "$out" ]]; then cp "$src" "$out"; else cat "$src"; fi

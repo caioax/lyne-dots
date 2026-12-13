@@ -1,0 +1,3 @@
+#!/bin/bash
+# Test stand-in for fc-cache: only logged
+echo "fc-cache $*" >>"${STUB_LOG:-/dev/null}"

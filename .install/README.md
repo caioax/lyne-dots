@@ -58,7 +58,10 @@ pacman, and the AUR ones to yay or paru (yay is built first when neither is
 there). On Fedora there is no AUR helper step: each category goes through
 `lyne_pkg_install` (`.data/lyne-cli/lib/pkg.sh`), which reads
 `.data/lyne-cli/packages/fedora.map`, enables the COPR, RPM Fusion free or
-Flathub a package needs, and prints a hint for packages Fedora doesn't have.
+Flathub a package needs, downloads what Fedora doesn't package the way the
+configs need it (the Nerd Fonts into `~/.local/share/fonts/NerdFonts`, the
+Bibata cursor through `lyne cursor install`), and prints a hint for the
+packages it can't install.
 A package that fails to install only warns, on both families.
 
 The config needs a minimum Hyprland version (`.data/lyne-cli/hyprland-min`,
