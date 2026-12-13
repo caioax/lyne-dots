@@ -15,6 +15,9 @@ CORE_PACKAGES=(
 
     # Hyprland Utilities
     "hyprsunset" # Blue light filter for Hyprland
+    # Hyprland's own dialogs (app not responding...): a dependency of Arch's
+    # hyprland, not of the Fedora COPR's, which warns at login without it
+    "hyprland-guiutils"
 
     # Polkit agent (password prompts; started by hypr/conf/autostart.lua)
     "polkit-kde-agent"

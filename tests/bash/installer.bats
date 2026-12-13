@@ -439,7 +439,7 @@ fedora() {
     assert_line --regexp '^\[ok\] Packages (·|-) core$'
     run log
     assert_line "[dry-run] sudo dnf install -y stow git jq"
-    assert_line --regexp '^\[dry-run\] sudo dnf install -y hyprland uwsm hyprsunset polkit-kde kitty '
+    assert_line --regexp '^\[dry-run\] sudo dnf install -y hyprland uwsm hyprsunset hyprland-guiutils polkit-kde kitty '
     # Each repo enabled once, the first time a package needs it
     assert_equal "$(grep -c '^\[dry-run\] sudo dnf copr enable -y lionheartp/Hyprland$' <<<"$output")" 1
     assert_equal "$(grep -c '^\[dry-run\] sudo dnf install -y https://.*rpmfusion-free-release-45\.noarch\.rpm$' <<<"$output")" 1
@@ -470,7 +470,7 @@ fedora() {
     fedora
     LYNE_DRY_FRESH="" LYNE_DRY_INSTALLED="hyprland=0.57.2 kitty=0.44 xdg-utils=1.2" run install --packages core
     assert_success
-    assert_line "[dry-run] sudo dnf install -y uwsm hyprsunset polkit-kde awww xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-user-dirs-gtk"
+    assert_line "[dry-run] sudo dnf install -y uwsm hyprsunset hyprland-guiutils polkit-kde awww xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-user-dirs-gtk"
     refute_line --partial "pacman"
     # A failed transaction: the step warns, what comes after still runs
     answers "categories=core terminal" "nvidia=none" "reboot=no"

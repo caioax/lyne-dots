@@ -42,6 +42,7 @@ qview                        fedora  qview
 hyprland                     copr:lionheartp/Hyprland  hyprland
 uwsm                         copr:lionheartp/Hyprland  uwsm
 hyprsunset                   copr:lionheartp/Hyprland  hyprsunset
+hyprland-guiutils            copr:lionheartp/Hyprland  hyprland-guiutils
 polkit-kde-agent             fedora  polkit-kde
 kitty                        fedora  kitty
 awww                         copr:lionheartp/Hyprland  awww
