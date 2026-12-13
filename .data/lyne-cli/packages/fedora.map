@@ -139,6 +139,7 @@ qt5-wayland                  fedora  qt5-qtwayland
 flatpak                      fedora  flatpak
 
 # --- migrations and other lyne commands ---
+stow                         fedora  stow
 zapzap                       flathub:zapzap  com.rtosta.zapzap
 adw-gtk3                     fedora  adw-gtk3-theme
 v4l-utils                    fedora  v4l-utils

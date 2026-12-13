@@ -18,6 +18,9 @@
 #                               A key with no Fedora package prints its hint
 #                               and isn't a failure; returns 1 when an install
 #                               fails
+#   lyne_pkg_missing KEY...     prints the keys lyne_pkg_install would
+#                               install, one per line: missing, and on Fedora
+#                               with a package (not none, skip or unmapped)
 #   lyne_pkg_hint KEY...        the command (or hint) to tell the user, on one
 #                               line
 #
@@ -96,6 +99,20 @@ lyne_pkg_installed() {
             _lyne_pkg_rpm_installed $what || return 1
             ;;
         esac
+    done
+}
+
+lyne_pkg_missing() {
+    (($#)) || return 0
+    if [[ "$(lyne_distro)" != fedora ]]; then
+        pacman -T "$@" 2>/dev/null
+        return 0
+    fi
+    local key entry
+    for key in "$@"; do
+        entry="$(_lyne_pkg_entry fedora "$key")" || continue
+        case "${entry%% *}" in none | skip) continue ;; esac
+        lyne_pkg_installed "$key" || echo "$key"
     done
 }
 

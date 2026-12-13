@@ -30,6 +30,8 @@ source "$DOTFILES_DIR/.data/lyne-cli/lib/state.sh"
 # The oldest Hyprland this config works with (hypr_too_old) and the family's
 # upgrade command
 source "$DOTFILES_DIR/.data/lyne-cli/lib/distro.sh"
+# On Fedora the packages go through lyne_pkg_install (the Arch names, mapped)
+source "$DOTFILES_DIR/.data/lyne-cli/lib/pkg.sh"
 source "$DOTFILES_DIR/.data/lyne-cli/lib/hyprland-version.sh"
 
 # Categories offered in the questionnaire (value|label|description|default).
@@ -55,7 +57,7 @@ REBOOT_SECONDS=10
 # lyne_distro knows. Called before the dry run's stand-ins join PATH
 check_supported() {
     local manager=pacman
-    [[ "$(lyne_distro)" == fedora ]] && manager=dnf
+    is_fedora && manager=dnf
     if ! command -v "$manager" &>/dev/null; then
         log_error "lyne-dots supports Arch Linux and Fedora: $manager not found"
         exit 1
@@ -68,6 +70,10 @@ check_not_root() {
         log_error "Run the installer as your user, not as root (it asks for sudo)."
         exit 1
     fi
+}
+
+is_fedora() {
+    [[ "$(lyne_distro)" == fedora ]]
 }
 
 has_category() {
@@ -95,6 +101,15 @@ install_packages() {
     # Convert to array using nameref
     local -n PACKAGES_REF="$ARRAY_NAME" 2>/dev/null || true
     local -n AUR_PACKAGES_REF="$AUR_ARRAY_NAME" 2>/dev/null || true
+
+    # Fedora: the Arch names (AUR ones too) through fedora.map, the repos a
+    # package needs enabled on the way; a failure warns, like on Arch
+    if is_fedora; then
+        log_step "Installing $CATEGORY packages..."
+        lyne_pkg_install "${PACKAGES_REF[@]}" "${AUR_PACKAGES_REF[@]}" ||
+            log_warn "Some $CATEGORY packages weren't installed; the output is in the log"
+        return 0
+    fi
 
     # Only what's missing (pacman -T also knows provides: an older install's
     # qt5ct-kde stands for qt5ct, which --needed alone would try to install
@@ -125,12 +140,19 @@ install_packages() {
 }
 
 # Prints "<missing official> <missing AUR>" for a category: the packages its
-# step still has to install (pacman -T also knows provides and groups)
+# step still has to install (pacman -T also knows provides and groups; on
+# Fedora all of them are official, those with no Fedora package left out)
 missing_packages() {
     (
         source "$PACKAGES_DIR/$1.sh"
+        # shellcheck disable=SC2178 # namerefs to the category's arrays
         local -n official="${1^^}_PACKAGES" aur="${1^^}_AUR_PACKAGES"
         local a=0 b=0
+        if is_fedora; then
+            a=$(lyne_pkg_missing "${official[@]}" "${aur[@]}" | wc -l)
+            echo "$a 0"
+            return
+        fi
         ((${#official[@]})) && a=$(pacman -T "${official[@]}" 2>/dev/null | wc -l)
         ((${#aur[@]})) && b=$(pacman -T "${aur[@]}" 2>/dev/null | wc -l)
         echo "$a $b"
@@ -186,7 +208,11 @@ install_yay() {
 # jq: the installer's state.json changes and the lyne CLI need it
 step_base() {
     log_step "Installing GNU Stow, git and jq..."
-    sudo pacman -S --needed --noconfirm stow git jq
+    if is_fedora; then
+        lyne_pkg_install stow git jq
+    else
+        sudo pacman -S --needed --noconfirm stow git jq
+    fi
 }
 
 # step_nvidia <multilib 0|1>
@@ -265,9 +291,12 @@ step_state_aur_helper() {
         return 0
     fi
 
-    log_step "Setting AUR helper in state.json..."
-    LYNE_STATE_FILE="$STATE_FILE" lyne_state_set '.system.aurHelper = $helper' --arg helper "$AUR_HELPER"
-    log_info "AUR helper set to: $AUR_HELPER"
+    # No AUR on Fedora: Settings keeps its default
+    if [[ -n "${AUR_HELPER:-}" ]]; then
+        log_step "Setting AUR helper in state.json..."
+        LYNE_STATE_FILE="$STATE_FILE" lyne_state_set '.system.aurHelper = $helper' --arg helper "$AUR_HELPER"
+        log_info "AUR helper set to: $AUR_HELPER"
+    fi
 
     # The packages linked, so lyne update and the migrations leave the others
     # alone
@@ -506,7 +535,7 @@ step_migrations() {
 # The steps for the answers, in install order
 plan_steps() {
     step_add step_connection "Checking the internet connection" 1 0 1
-    step_add step_aur_helper "AUR helper (yay or paru)" 2 0 1
+    is_fedora || step_add step_aur_helper "AUR helper (yay or paru)" 2 0 1
     step_add step_base "GNU Stow, git and jq" 1 3 1
 
     local category missing official aur
@@ -1000,8 +1029,8 @@ usage() {
     echo "                    found has one), multilib=yes (lib32 driver),"
     echo "                    gpu_order=igpu|dgpu|auto (hybrid machines), reboot=yes|no"
     echo "  --dry-run         Change nothing: a throwaway HOME and stand-ins for sudo,"
-    echo "                    pacman -S, yay, stow, systemctl... (LYNE_DRY_HOME=dir"
-    echo "                    reuses one)"
+    echo "                    pacman -S, yay, dnf install, flatpak, stow, systemctl..."
+    echo "                    (LYNE_DRY_HOME=dir reuses one)"
     echo ""
     echo "Available categories:"
     echo "  core, terminal, editor, apps, utils, fonts, quickshell, theming, nvidia"
@@ -1050,7 +1079,11 @@ check_supported
 
 case "$MODE" in
 stow)
-    sudo pacman -S --needed --noconfirm stow
+    if is_fedora; then
+        lyne_pkg_install stow || exit 1
+    else
+        sudo pacman -S --needed --noconfirm stow
+    fi
     source "$SETUP_DIR/stow.sh"
     # The packages linked before (lyne link adds others)
     mapfile -t STOW_LIST < <(stow_default_packages)
@@ -1068,7 +1101,7 @@ packages)
     fi
     RUN_STATE="$(mktemp)"
     step_connection || exit 1
-    step_aur_helper || exit 1
+    is_fedora || step_aur_helper || exit 1
     source "$RUN_STATE"
     rm -f "$RUN_STATE"
     if [[ "$PACKAGE_CATEGORY" == nvidia ]]; then

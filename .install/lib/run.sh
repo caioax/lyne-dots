@@ -19,7 +19,9 @@ RUN_TAIL_LINES=6
 # pacman prints one of these per package when its output isn't a terminal
 # (yay and paru too, for the packages they build), after a "Packages (N)"
 # line with the size of the transaction (dependencies included)
-RUN_TICK_RE='^(installing|upgrading|reinstalling|downgrading) '
+# dnf5 numbers each step of its transaction ("[3/12] Installing name...");
+# Flatpak prints "Installing app.id"
+RUN_TICK_RE='^((installing|upgrading|reinstalling|downgrading) |\[ *[0-9]+/[0-9]+\] (Installing|Upgrading|Reinstalling) |Installing [[:alnum:]_.-]+$)'
 RUN_TRANSACTION_RE='^Packages \(([0-9]+)\)'
 
 # step_add <function> <label> [weight] [packages] [critical]
@@ -390,7 +392,13 @@ fake_version() {
     return 1
 }
 installed() {
-    if fake_db; then fake_version "$1" >/dev/null; else real pacman -Qq "$1" &>/dev/null; fi
+    if fake_db; then
+        fake_version "$1" >/dev/null
+    elif real command -v pacman &>/dev/null; then
+        real pacman -Qq "$1" &>/dev/null
+    else
+        real rpm -q "$1" &>/dev/null
+    fi
 }
 
 # pacman -Q/-Qq [names] and -Qs/-Qqs regex against the made-up database
@@ -451,6 +459,26 @@ fake_install() {
         fi
     done
 }
+
+# Fake dnf install: one line per missing package, like dnf5 prints its
+# transaction ("[i/n] Installing name")
+fake_install_dnf() {
+    local pkg pkgs=() i=0
+    for pkg in "$@"; do
+        [[ "$pkg" == -* || "$pkg" == *://* ]] && continue
+        installed "$pkg" || pkgs+=("$pkg")
+    done
+    for pkg in "${pkgs[@]}"; do
+        i=$((i + 1))
+        sleep "$delay"
+        echo "[$i/${#pkgs[@]}] Installing $pkg"
+    done
+}
+
+# The repos and Flatpak remotes the dry run "enabled", in its HOME, after
+# the real ones (none with a made-up package database)
+dry_repos="$HOME/.dry-run-repos"
+dry_remotes="$HOME/.dry-run-remotes"
 
 case "$name" in
 sudo)
@@ -514,6 +542,80 @@ yay | paru)
     echo "[dry-run] $name $*"
     [[ "${1:-}" == -S* ]] && LYNE_DRY_DELAY="$(awk "BEGIN { print $delay * 5 }")" fake_install "${@:2}"
     ;;
+dnf)
+    args=()
+    for a in "$@"; do [[ "$a" == -* ]] || args+=("$a"); done
+    case "${args[0]:-}" in
+    install)
+        echo "[dry-run] dnf $*"
+        for a in "${args[@]:1}"; do
+            [[ "$a" == *rpmfusion-free-release* ]] && echo rpmfusion-free >>"$dry_repos"
+        done
+        fake_install_dnf "${args[@]:1}"
+        ;;
+    copr)
+        echo "[dry-run] dnf $*"
+        [[ "${args[1]:-}" == enable ]] &&
+            echo "copr:copr.fedorainfracloud.org:${args[2]%/*}:${args[2]#*/}" >>"$dry_repos"
+        ;;
+    repolist)
+        fake_db || real dnf "$@"
+        [[ -f "$dry_repos" ]] && sed 's/$/ (dry run)/' "$dry_repos"
+        ;;
+    group)
+        if [[ "${args[1]:-}" == list ]] && fake_db; then
+            for entry in ${LYNE_DRY_INSTALLED:-}; do
+                [[ "$entry" == @* ]] && echo "${entry%%=*}" | sed 's/^@\(.*\)/\1 Group/'
+            done
+        elif [[ "${args[1]:-}" == list ]]; then
+            real dnf "$@"
+        else
+            echo "[dry-run] dnf $*"
+        fi
+        ;;
+    *) echo "[dry-run] dnf $*" ;;
+    esac
+    ;;
+rpm)
+    case "${1:-}" in
+    -q)
+        if fake_db; then
+            rc=0
+            for pkg in "${@:2}"; do installed "$pkg" || { echo "package $pkg is not installed"; rc=1; }; done
+            exit $rc
+        fi
+        real rpm "$@"
+        ;;
+    -E) real rpm "$@" 2>/dev/null || echo 45 ;;
+    *) echo "[dry-run] rpm $*" ;;
+    esac
+    ;;
+flatpak)
+    args=()
+    for a in "$@"; do [[ "$a" == -* ]] || args+=("$a"); done
+    case "${args[0]:-}" in
+    info)
+        if fake_db; then installed "${args[1]:-}"; exit $?; fi
+        real flatpak "$@"
+        ;;
+    remotes)
+        fake_db || real flatpak "$@"
+        [[ -f "$dry_remotes" ]] && cat "$dry_remotes"
+        ;;
+    remote-add)
+        echo "[dry-run] flatpak $*"
+        echo "${args[1]:-}" >>"$dry_remotes"
+        ;;
+    install)
+        echo "[dry-run] flatpak $*"
+        # install REMOTE APP...
+        for a in "${args[@]:2}"; do
+            installed "$a" || { sleep "$delay"; echo "Installing $a"; }
+        done
+        ;;
+    *) echo "[dry-run] flatpak $*" ;;
+    esac
+    ;;
 git)
     if [[ "${1:-}" == clone ]]; then
         echo "[dry-run] git $*"
@@ -546,7 +648,7 @@ exit 0
 EOF
     chmod +x "$bin/dry-stub"
     local cmd
-    for cmd in sudo pacman yay paru makepkg git systemctl stow chsh reboot \
+    for cmd in sudo pacman yay paru makepkg dnf rpm flatpak git systemctl stow chsh reboot \
         modprobe udevadm gsettings hyprctl kbuildsycoca6 awww awww-daemon ping lyne-sddm; do
         ln -sf dry-stub "$bin/$cmd" || _run_dry_fail "could not create the $cmd stand-in"
     done

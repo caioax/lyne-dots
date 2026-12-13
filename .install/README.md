@@ -53,6 +53,14 @@ the latest output. Everything goes to `~/.cache/lyne/install-<date>.log`.
 Files already where the dotfiles are linked are moved to
 `~/.lyne-dots-backup/<date>/`.
 
+The package lists in `packages/*.sh` use Arch names. On Arch they go to
+pacman, and the AUR ones to yay or paru (yay is built first when neither is
+there). On Fedora there is no AUR helper step: each category goes through
+`lyne_pkg_install` (`.data/lyne-cli/lib/pkg.sh`), which reads
+`.data/lyne-cli/packages/fedora.map`, enables the COPR, RPM Fusion free or
+Flathub a package needs, and prints a hint for packages Fedora doesn't have.
+A package that fails to install only warns, on both families.
+
 The config needs a minimum Hyprland version (`.data/lyne-cli/hyprland-min`,
 read by `.data/lyne-cli/lib/hyprland-version.sh`). When the installed one is
 older, the install still finishes, and the summary says which version is
@@ -145,8 +153,9 @@ installs or fixes the driver on an existing system.
 ./install.sh --dry-run
 ```
 
-Changes nothing: HOME is a throwaway folder and sudo, `pacman -S`, yay, stow,
-systemctl, chsh, reboot... are stand-ins that only log what they would do.
+Changes nothing: HOME is a throwaway folder and sudo, `pacman -S`, yay,
+`dnf install`, flatpak, stow, systemctl, chsh, reboot... are stand-ins that
+only log what they would do.
 `LYNE_DRY_HOME=dir` reuses a folder, `LYNE_DRY_FRESH=1` acts as if no
 package were installed, `LYNE_DRY_FAIL="git ping"` makes those commands fail.
 

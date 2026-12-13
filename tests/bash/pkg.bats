@@ -194,6 +194,19 @@ map_keys() { grep -v '^[[:space:]]*\(#\|$\)' "$MAPS/$1.map" | awk '{print $1}' |
     [[ ! -e "$HOME/.local/bin/spotify" ]]
 }
 
+@test "missing: what lyne_pkg_install would install, without none, skip or unmapped keys on Fedora" {
+    pkgs neovim
+    run in_lyne pkg -- 'lyne_pkg_missing neovim tmux mpvpaper'
+    assert_output $'tmux\nmpvpaper'
+    fedora
+    pkgs hyprland @development-tools
+    run in_lyne pkg -- 'lyne_pkg_missing hyprland uwsm base-devel satty archlinux-xdg-menu no-such-key ffmpeg zen-browser-bin'
+    assert_success
+    assert_output $'uwsm\nffmpeg\nzen-browser-bin'
+    run in_lyne pkg -- 'lyne_pkg_missing'
+    assert_output ""
+}
+
 @test "hints: one line per family, from the maps" {
     run in_lyne pkg -- 'lyne_pkg_hint tmux mpvpaper'
     assert_output "sudo pacman -S tmux; yay -S mpvpaper"

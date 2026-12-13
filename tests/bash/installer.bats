@@ -428,3 +428,57 @@ fedora() {
     run cat "$STUB_LOG"
     assert_output ""
 }
+
+@test "Fedora: every category through dnf (COPR, RPM Fusion free, dnf groups) and Flathub, no AUR" {
+    fedora
+    answers "categories=core terminal editor apps utils fonts quickshell theming" "nvidia=none" "reboot=no"
+    run install --answers "$ANSWERS"
+    assert_success
+    refute_output --partial "[fail]"
+    refute_line --partial "AUR helper"
+    assert_line --regexp '^\[ok\] Packages (·|-) core$'
+    run log
+    assert_line "[dry-run] sudo dnf install -y stow git jq"
+    assert_line --regexp '^\[dry-run\] sudo dnf install -y hyprland uwsm hyprsunset polkit-kde kitty '
+    # Each repo enabled once, the first time a package needs it
+    assert_equal "$(grep -c '^\[dry-run\] sudo dnf copr enable -y lionheartp/Hyprland$' <<<"$output")" 1
+    assert_equal "$(grep -c '^\[dry-run\] sudo dnf install -y https://.*rpmfusion-free-release-45\.noarch\.rpm$' <<<"$output")" 1
+    assert_line --regexp '^\[dry-run\] sudo dnf install -y .*@development-tools'
+    assert_line --regexp '^\[dry-run\] sudo dnf install -y .*ffmpeg-free libavcodec-freeworld'
+    # dnf5's transaction lines move the progress bar
+    assert_line "[1/3] Installing stow"
+    # Flathub apps for the user, each with a command named like on Arch
+    assert_equal "$(grep -c '^\[dry-run\] flatpak --user remote-add --if-not-exists flathub ' <<<"$output")" 1
+    assert_line "[dry-run] flatpak --user install -y --noninteractive flathub app.zen_browser.zen"
+    grep -qx 'exec flatpak run app.zen_browser.zen "$@"' "$DRY/.local/bin/zen-browser"
+    # No Fedora package: the hint, the step still ok
+    assert_line --regexp '^   satty: satty isn.t packaged for Fedora'
+    assert_line --regexp '^   bibata-cursor-theme: download https://'
+    refute_line --regexp '(pacman -S|yay|paru|makepkg)'
+    refute_line --partial "AUR helper set to"
+}
+
+@test "Fedora: only what's missing, and a failing dnf only warns" {
+    fedora
+    LYNE_DRY_FRESH="" LYNE_DRY_INSTALLED="hyprland=0.57.2 kitty=0.44 xdg-utils=1.2" run install --packages core
+    assert_success
+    assert_line "[dry-run] sudo dnf install -y uwsm hyprsunset polkit-kde awww xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-user-dirs-gtk"
+    refute_line --partial "pacman"
+    # A failed transaction: the step warns, what comes after still runs
+    answers "categories=core terminal" "nvidia=none" "reboot=no"
+    LYNE_DRY_FAIL=dnf:hyprland run install --answers "$ANSWERS"
+    assert_success
+    assert_line --regexp "^\[warn\] Packages (·|-) core \(Some core packages weren't installed; the output is in the log\)$"
+    assert_line --regexp '^\[ok\] Packages (·|-) terminal$'
+    assert_line "[ok] Lyne CLI"
+}
+
+@test "Fedora: --stow-only installs stow with dnf" {
+    fedora
+    export LYNE_STATE_FILE="$BATS_TEST_TMPDIR/state.json"
+    echo '{"system": {"stow": []}}' >"$LYNE_STATE_FILE"
+    run install --stow-only
+    assert_success
+    assert_line "[dry-run] sudo dnf install -y stow"
+    refute_line --partial "pacman"
+}
