@@ -76,7 +76,9 @@ source "$_LYNE_SDDM_LIB/howdy.sh"
 [[ "$SDDM_DIR" == /* ]] || SDDM_DIR="$PWD/$SDDM_DIR"
 SDDM_DIR="${SDDM_DIR%/}"
 SDDM_PALETTE="${LYNE_SDDM_PALETTE:-${XDG_CACHE_HOME:-$HOME/.cache}/lyne/nvim.json}"
-SDDM_STATE="${LYNE_STATE_FILE:-$DOTS_DIR/quickshell/.config/quickshell/state.json}"
+# The shell's own path (StateService): ~/.config/quickshell may be a real
+# folder (stow unfolded), so the copy in the repo can be missing
+SDDM_STATE="${LYNE_STATE_FILE:-$HOME/.config/quickshell/state.json}"
 SDDM_AVATAR="$SDDM_DIR/avatars/$(id -un).png"
 # The still image of a wallpaper: a video's poster (LYNE_SDDM_POSTER for tests)
 SDDM_POSTER="${LYNE_SDDM_POSTER:-$DOTS_DIR/quickshell/.config/quickshell/scripts/wallpaper-poster.sh}"
