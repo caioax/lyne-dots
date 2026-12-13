@@ -200,7 +200,7 @@ _lyne_pkg_install_arch() {
 }
 
 _lyne_pkg_install_fedora() {
-    local key entry src what rc=0 names=() flat=() n
+    local key entry src what rc=0 names=() flat=() order=() n
     local -A coprs=() keys_of=()
     local rpmfusion_keys=""
     for key in "$@"; do
@@ -232,6 +232,7 @@ _lyne_pkg_install_fedora() {
             ;;
         esac
         keys_of[$key]="$what"
+        order+=("$key")
     done
 
     # The repos first: a key whose repo didn't enable is left out
@@ -247,7 +248,9 @@ _lyne_pkg_install_fedora() {
         for key in $rpmfusion_keys; do unset "keys_of[$key]"; done
         rc=1
     fi
-    for key in "${!keys_of[@]}"; do
+    # In the order asked; keys whose repo failed are gone from keys_of
+    for key in "${order[@]}"; do
+        [[ -n "${keys_of[$key]:-}" ]] || continue
         for n in ${keys_of[$key]}; do
             [[ " ${names[*]} " == *" $n "* ]] || names+=("$n")
         done

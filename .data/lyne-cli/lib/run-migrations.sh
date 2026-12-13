@@ -6,6 +6,13 @@
 #
 # Usage: source this file (expects $DOTS_DIR to be set)
 
+# What migrations may call, from the files on disk: lyne update runs this
+# after the pull, in a lyne that loaded its libs before it (maybe a version
+# without them). lyne_pkg_install and friends (pkg.sh) need lyne_state_file
+# (state.sh) for the AUR helper
+source "$DOTS_DIR/.data/lyne-cli/lib/state.sh"
+source "$DOTS_DIR/.data/lyne-cli/lib/pkg.sh"
+
 local MIGRATIONS_DIR="$DOTS_DIR/.data/lyne-cli/migrations"
 local DONE_FILE="$HOME/.local/share/lyne/migrations-done"
 

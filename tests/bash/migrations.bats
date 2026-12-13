@@ -452,6 +452,29 @@ real_stow() {
     assert_equal "$(xargs <"$HOME/.local/share/lyne/migrations-done")" "001-one.sh 002-two.sh 003-three.sh 004-exit.sh"
 }
 
+@test "runner: migrations get lib/pkg.sh, though the lyne running them never loaded it" {
+    # lyne update runs the chain after its pull, in a lyne from before pkg.sh
+    local dir="$BATS_TEST_TMPDIR/migrations"
+    mkdir -p "$dir"
+    echo 'lyne_pkg_install zsh mpvpaper && echo "hint: $(lyne_pkg_hint zsh)"' >"$dir/001-pkg.sh"
+    fake_dots "$dir"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run in_lyne run-migrations -- ''
+    assert_success
+    assert_line "hint: sudo pacman -S zsh"
+    grep -qx "sudo pacman -S --needed --noconfirm zsh" "$STUB_LOG"
+    grep -qx "yay -S --needed --noconfirm mpvpaper" "$STUB_LOG"
+    # Fedora: the same migration takes the map's names
+    printf 'ID=fedora\n' >"$LYNE_OS_RELEASE"
+    : >"$HOME/.local/share/lyne/migrations-done"
+    : >"$FAKE_PKGS"
+    run in_lyne run-migrations -- ''
+    assert_success
+    assert_line "hint: sudo dnf install zsh"
+    grep -qx "sudo dnf install -y zsh mpvpaper" "$STUB_LOG"
+}
+
 @test "migrations are numbered and their numbers unique" {
     run bash -c 'ls "$1" | grep -vE "^[0-9]{3}-[a-z0-9-]+\.sh$"' _ "$REPO/.data/lyne-cli/migrations"
     assert_output ""
