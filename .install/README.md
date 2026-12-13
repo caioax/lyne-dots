@@ -38,7 +38,11 @@ New installs start from `bootstrap.sh` at the repo root (`curl ... | bash`, see
 the main README): it clones into `~/.lyne-dots`, moves `main` back to the
 newest release tag (still tracking `origin/main`, so `lyne update` works on
 either channel) and runs that release's `install.sh`, passing its arguments
-along (`| bash -s -- --dry-run`).
+along (`| bash -s -- --dry-run`). It installs git first when missing, with
+pacman or dnf (an unsupported system is refused before anything is cloned).
+To try a branch instead of the release (dev in a test VM), set
+`LYNE_BOOTSTRAP_REF`: `curl ... | LYNE_BOOTSTRAP_REF=dev bash`; that clone
+stays on the branch, so `lyne update` follows it.
 
 Every question comes first (packages; graphics: the GPUs found and, for an
 NVIDIA GPU, the driver and environment variables, preselected from them;

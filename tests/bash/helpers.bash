@@ -176,3 +176,25 @@ snapshot() {
     )
     sort "$FAKE_PKGS"
 }
+
+# path_without CMD...: PATH becomes one folder of links to every command
+# the test's PATH had (the first of each name, stand-ins included) but
+# CMD...: $PATH_DIR. Each call starts again from that PATH
+path_without() {
+    local dir="$BATS_TEST_TMPDIR/path" d dirs=() i
+    # shellcheck disable=SC2034 # used by the .bats files
+    PATH_DIR="$dir"
+    PATH_ORIG="${PATH_ORIG:-$PATH}"
+    PATH="$PATH_ORIG"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    IFS=: read -ra dirs <<<"$PATH_ORIG"
+    # The last folder first, so the earlier ones win
+    for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do
+        d="${dirs[i]}"
+        [[ -d "$d" ]] || continue
+        find "$d" -maxdepth 1 \( -type f -o -type l \) -exec ln -sf -t "$dir" {} + 2>/dev/null
+    done
+    for d in "$@"; do rm -f "$dir/$d"; done
+    export PATH="$dir"
+}

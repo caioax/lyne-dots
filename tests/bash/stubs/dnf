@@ -5,6 +5,8 @@
 # copr:copr.fedorainfracloud.org:O:P, installing RPM Fusion free's release
 # rpm adds rpmfusion-free.
 # $FAKE_DNF_FAIL: a subcommand (install, copr) that fails
+# $FAKE_LINKS ("package link target" lines): installing that package makes
+# the link, a command that appears on PATH
 echo "dnf $*" >>"${STUB_LOG:-/dev/null}"
 args=()
 for a in "$@"; do [[ "$a" == -* ]] || args+=("$a"); done
@@ -20,6 +22,9 @@ install)
             echo rpmfusion-free >>"$repos"
         else
             grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
+            while read -r pkg link target; do
+                [[ "$pkg" == "$n" ]] && ln -sf "$target" "$link"
+            done < <(cat "${FAKE_LINKS:-/dev/null}" 2>/dev/null)
         fi
     done
     ;;

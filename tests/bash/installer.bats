@@ -396,3 +396,35 @@ fedora() {
     assert_output --partial "akmod-nvidia"
     refute_output --partial "nvidia-open-dkms"
 }
+
+@test "Arch, its derivatives (pacman) and Fedora (dnf) only: the rest is refused before anything runs" {
+    # An Arch derivative goes by its pacman
+    printf 'ID=cachyos\nID_LIKE=arch\n' >"$BATS_TEST_TMPDIR/os-release"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    run install --packages core
+    assert_success
+    assert_output --partial "installing kitty"
+    # Without its package manager (the dry run's stand-ins don't count),
+    # whatever the mode
+    local mode
+    for mode in "--answers $ANSWERS" "--packages core" --stow-only --setup-only; do
+        fedora
+        path_without dnf
+        answers "categories=core" "reboot=no"
+        rm -rf "$DRY"
+        # shellcheck disable=SC2086 # the mode's own words
+        run install $mode
+        assert_failure
+        assert_output --partial "lyne-dots supports Arch Linux and Fedora: dnf not found"
+        [[ ! -e "$DRY" ]]
+        printf 'ID=ubuntu\nID_LIKE=debian\n' >"$LYNE_OS_RELEASE"
+        path_without pacman dnf
+        # shellcheck disable=SC2086
+        run install $mode
+        assert_failure
+        assert_output --partial "lyne-dots supports Arch Linux and Fedora: pacman not found"
+        [[ ! -e "$DRY" ]]
+    done
+    run cat "$STUB_LOG"
+    assert_output ""
+}

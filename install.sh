@@ -51,9 +51,13 @@ REBOOT_SECONDS=10
 # =============================================================================
 # Initial checks
 # =============================================================================
-check_arch() {
-    if [[ ! -f /etc/arch-release ]]; then
-        log_error "This script is for Arch Linux only!"
+# Arch (and its derivatives, with pacman) or Fedora (with dnf): the families
+# lyne_distro knows. Called before the dry run's stand-ins join PATH
+check_supported() {
+    local manager=pacman
+    [[ "$(lyne_distro)" == fedora ]] && manager=dnf
+    if ! command -v "$manager" &>/dev/null; then
+        log_error "lyne-dots supports Arch Linux and Fedora: $manager not found"
         exit 1
     fi
 }
@@ -894,7 +898,6 @@ cleanup() {
 }
 
 main() {
-    check_arch
     check_not_root
 
     STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -1042,11 +1045,11 @@ while (($#)); do
     shift
 done
 
+check_supported
 [[ -n "${DRY_RUN:-}" ]] && run_dry_setup
 
 case "$MODE" in
 stow)
-    check_arch
     sudo pacman -S --needed --noconfirm stow
     source "$SETUP_DIR/stow.sh"
     # The packages linked before (lyne link adds others)
@@ -1055,12 +1058,10 @@ stow)
     stow_record "${STOW_LIST[@]}" || true
     ;;
 setup)
-    check_arch
     source "$SETUP_DIR/hyprland.sh"
     run_hyprland_main
     ;;
 packages)
-    check_arch
     if [[ -z "$PACKAGE_CATEGORY" ]]; then
         log_error "Please specify a category!"
         exit 1
