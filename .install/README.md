@@ -49,6 +49,12 @@ the latest output. Everything goes to `~/.cache/lyne/install-<date>.log`.
 Files already where the dotfiles are linked are moved to
 `~/.lyne-dots-backup/<date>/`.
 
+The config needs a minimum Hyprland version (`.data/lyne-cli/hyprland-min`,
+read by `.data/lyne-cli/lib/hyprland-version.sh`). When the installed one is
+older, the install still finishes, and the summary says which version is
+needed and the command that updates it. `lyne update` reads the minimum from
+the version it would move to and doesn't update until Hyprland is new enough.
+
 ### Unattended, with the answers in a file
 
 ```bash

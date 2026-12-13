@@ -215,3 +215,36 @@ update() {
     run in_lyne managed-files -- 'managed_save; echo "saved=${#MANAGED_SAVED[@]} dir=$MANAGED_SAVE_DIR"'
     assert_output "saved=0 dir="
 }
+
+# lyne_repo: the published repo carries lyne's own commands and libs (no
+# migrations), so the real lyne update runs in the user's clone. Only up to
+# where it stops: past the pull it reloads Quickshell (stand-ins for
+# quickshell and pkill keep the user's shell out of reach anyway)
+lyne_repo() {
+    mkdir -p "$WORK/.data/lyne-cli/migrations"
+    cp -R "$LIB" "$WORK/.data/lyne-cli/lib"
+    cp -R "$REPO/.data/lyne-cli/commands" "$WORK/.data/lyne-cli/"
+    touch "$WORK/.data/lyne-cli/migrations/.keep"
+    echo 0.57.0 >"$WORK/.data/lyne-cli/hyprland-min"
+    publish base
+    user_clone
+}
+
+@test "update: a version that needs a newer Hyprland waits for it, nothing changed" {
+    lyne_repo
+    local before
+    before="$(git -C "$DOTS_DIR" rev-parse HEAD)"
+    echo 0.60.0 >"$WORK/.data/lyne-cli/hyprland-min"
+    publish needs-0.60
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    FAKE_HYPRLAND_VERSION=0.57.2 run "$REPO/local/.local/bin/lyne" update --channel latest
+    assert_failure
+    assert_output --partial "origin/main needs Hyprland 0.60.0 or newer, this one is 0.57.2"
+    assert_output --partial "Update Hyprland first (sudo pacman -Syu), then run lyne update again"
+    assert_equal "$(git -C "$DOTS_DIR" rev-parse HEAD)" "$before"
+    # Hyprland updated: nothing holds it back (not run to the end here: the
+    # rest of lyne update restarts the shell)
+    FAKE_HYPRLAND_VERSION=0.60.1 run in_lyne hyprland-version -- 'hypr_too_old origin/main'
+    assert_failure
+}

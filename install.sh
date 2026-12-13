@@ -27,6 +27,10 @@ source "$LIB_DIR/ask.sh"
 source "$LIB_DIR/run.sh"
 # lyne_state_set, also used by gpu-order.sh
 source "$DOTFILES_DIR/.data/lyne-cli/lib/state.sh"
+# The oldest Hyprland this config works with (hypr_too_old) and the family's
+# upgrade command
+source "$DOTFILES_DIR/.data/lyne-cli/lib/distro.sh"
+source "$DOTFILES_DIR/.data/lyne-cli/lib/hyprland-version.sh"
 
 # Categories offered in the questionnaire (value|label|description|default).
 # nvidia.sh has no packages yet: its environment files are a question of
@@ -227,9 +231,21 @@ step_icons() {
     source "$DOTFILES_DIR/.data/lyne-cli/lib/install-icons.sh"
 }
 
+# "INSTALLED FLOOR" when the installed Hyprland is older than this config needs
+hyprland_too_old() {
+    local DOTS_DIR="$DOTFILES_DIR"
+    hypr_too_old
+}
+
 step_hyprland() {
     source "$SETUP_DIR/hyprland.sh"
-    run_hyprland_main
+    run_hyprland_main || return
+    # Only a warning: the summary repeats it with the command
+    local old
+    if old="$(hyprland_too_old)"; then
+        log_warn "Hyprland ${old% *} is older than this config needs (${old#* } or newer)"
+    fi
+    return 0
 }
 
 step_state_aur_helper() {
@@ -789,6 +805,14 @@ show_summary() {
 
     if has_category terminal; then
         echo "  5. In tmux, use prefix + I to install plugins"
+    fi
+
+    local hypr_old
+    if hypr_old="$(hyprland_too_old)"; then
+        echo ""
+        echo -e "${C_WARN}Hyprland:${C_RESET}"
+        echo "  - ${hypr_old% *} is installed, this config needs ${hypr_old#* } or newer:"
+        echo "    update it before logging in ($(hypr_upgrade_hint))"
     fi
 
     if gpu_multi; then

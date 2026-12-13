@@ -1,0 +1,4 @@
+#!/bin/bash
+# Test stand-in for quickshell (lyne reload: kill, then a new shell): logs the
+# call, never reaches the user's running shell
+echo "quickshell $*" >>"${STUB_LOG:-/dev/null}"

@@ -1,0 +1,7 @@
+# The oldest Hyprland the config in this version of lyne-dots works with
+# (lib/hyprland-version.sh). lyne update reads it from the version it would
+# move to and stays put while the installed Hyprland is older; the installer
+# warns. Raise it when the Lua config starts using something newer.
+# 0.57: special workspaces' workspace.created event and their nil id
+# (hypr/conf/specials.lua, workspaces.lua)
+0.57.0

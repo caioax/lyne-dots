@@ -1,0 +1,11 @@
+#!/bin/bash
+# Test stand-in for pkill: kills only what a pattern scopes to the test's
+# temp dir (a fake player started there), quietly, as the real one would;
+# anything else (the user's processes) is logged and kills nothing.
+if [[ -n "${BATS_TEST_TMPDIR:-}" && "$*" == *"$BATS_TEST_TMPDIR"/* ]]; then
+    stubs="$(dirname "$(realpath "$0")")"
+    real="$(PATH="${PATH//$stubs:/}" command -v pkill)"
+    [[ -n "$real" && "$real" != "$0" ]] && exec "$real" "$@"
+fi
+echo "pkill $*" >>"${STUB_LOG:-/dev/null}"
+exit 1

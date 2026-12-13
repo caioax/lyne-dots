@@ -1,0 +1,7 @@
+#!/bin/bash
+# Test stand-in for Hyprland --version: $FAKE_HYPRLAND_VERSION, or not
+# installed (127) when it's unset
+echo "Hyprland $*" >>"${STUB_LOG:-/dev/null}"
+[[ -n "${FAKE_HYPRLAND_VERSION:-}" ]] || exit 127
+echo "Hyprland $FAKE_HYPRLAND_VERSION built from branch v$FAKE_HYPRLAND_VERSION at commit 0000000 clean (VERSION: bump to $FAKE_HYPRLAND_VERSION)."
+echo "Date: Mon Nov 9 11:05:46 2026"

@@ -336,3 +336,16 @@ sddm_repo() {
     assert_line --partial "run 'lyne sddm install' later"
     refute_line --regexp '^\[dry-run\] lyne-sddm ?$'
 }
+
+@test "a Hyprland older than the config needs only warns, with the command, in the summary" {
+    answers "categories=core" "nvidia=none" "reboot=no"
+    FAKE_HYPRLAND_VERSION=0.50.0 run install --answers "$ANSWERS"
+    assert_success
+    assert_line --regexp '^\[warn\] Hyprland local files \(Hyprland 0\.50\.0 is older than this config needs \(0\.[0-9.]+ or newer\)\)$'
+    assert_output --regexp "0\.50\.0 is installed, this config needs 0\.[0-9.]+ or newer:"
+    assert_output --partial "update it before logging in (sudo pacman -Syu)"
+    # New enough or not installed: nothing said
+    FAKE_HYPRLAND_VERSION=0.99.0 run install --answers "$ANSWERS"
+    assert_line '[ok] Hyprland local files'
+    refute_output --partial "this config needs"
+}

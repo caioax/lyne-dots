@@ -15,6 +15,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "channel saved in Settings › About for one run. With lyne-sddm installed"
     echo "(the login screen), it offers its newer build for the channel too:"
     echo "its newest release on stable (never an older build), main on latest."
+    echo "A version that needs a newer Hyprland than the installed one waits:"
+    echo "nothing changes until Hyprland is updated."
     echo ""
     echo "  status   Version, uncommitted changes and what an update would"
     echo "           bring (--fetch fetches first)"
@@ -240,6 +242,15 @@ elif ((CH_BEHIND == 0)); then
         echo "   Already at $CH_TARGET_NAME"
     fi
 else
+    # The target's config may need a newer Hyprland than this one: nothing
+    # moves until Hyprland is updated (the current config keeps working)
+    source "$DOTS_DIR/.data/lyne-cli/lib/hyprland-version.sh"
+    local hypr_have hypr_need
+    if read -r hypr_have hypr_need < <(hypr_too_old "$CH_TARGET"); then
+        _lyne_update_failed "$CH_TARGET_NAME needs Hyprland $hypr_need or newer, this one is $hypr_have"
+        echo "Update Hyprland first ($(hypr_upgrade_hint)), then run lyne update again"
+        return 1
+    fi
     echo -e "\e[1;34m:: Updating to $CH_TARGET_NAME...\e[0m"
     if [[ "$CH_FOLLOWS" == branch ]]; then
         # A branch of one's own may have local commits: git pull, with the

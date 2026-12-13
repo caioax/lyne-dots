@@ -2,7 +2,7 @@
 # `lyne_setup` from setup().
 #
 # Every test gets a throwaway HOME and runs with stand-ins (tests/bash/stubs)
-# for sudo, pacman, yay, dnf, rpm, flatpak, systemctl, udevadm, mkinitcpio...
+# for sudo, pacman, yay, dnf, rpm, flatpak, systemctl, quickshell, pkill...
 # first in PATH: they log each call to $STUB_LOG and keep a fake package
 # database ($FAKE_PKGS, "name version" lines), enabled units ($FAKE_ENABLED),
 # dnf repos ($FAKE_REPOS) and Flatpak remotes ($FAKE_REMOTES).
