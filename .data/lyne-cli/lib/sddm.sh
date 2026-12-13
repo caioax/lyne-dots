@@ -7,7 +7,9 @@
 # so everything it shows is copied there (world-readable, never linked):
 #   theme.conf.user     [General] overrides of theme.conf: the applied palette
 #                       (~/.cache/lyne/nvim.json, auto mode too),
-#                       backgroundOpacity, wallpaper= (absolute path), layout=
+#                       backgroundOpacity, wallpaper= (absolute path), layout=,
+#                       howdy=true (face login pill) when the lock's face
+#                       unlock is on and /etc/pam.d/sddm runs pam_howdy.so
 #   wallpaper.<ext>     the current wallpaper, its extension kept; a video
 #                       wallpaper gives its poster (a frame of it, a jpg)
 #   avatars/<user>.png  the profile picture (Qt reads it by content)
@@ -48,8 +50,8 @@
 #     <ch> [tty]         before rebuilding (only with a terminal: sudo)
 #
 # Options (state.json): sddm.sync, sddm.layout, wallpaper.current,
-# profile.avatar, opacity.background. LYNE_SDDM_OPTIONS ({"sync", "layout",
-# "wallpaper", "avatar", "opacity"}) overrides them, as the shell saves
+# profile.avatar, opacity.background, lock.howdy. LYNE_SDDM_OPTIONS ({"sync",
+# "layout", "wallpaper", "avatar", "opacity", "howdy"}) overrides them, as the shell saves
 # state.json a moment later. LYNE_SDDM_DIR, LYNE_SDDM_THEME,
 # LYNE_SDDM_PALETTE, LYNE_STATE_FILE, LYNE_DM_LINK, LYNE_SDDM_REPO and
 # LYNE_SDDM_BUILD_DIR point it at test files.
@@ -67,6 +69,9 @@ source "$_LYNE_SDDM_LIB/distro.sh"
 SDDM_THEME_NAME="lyne"
 SDDM_THEME="${LYNE_SDDM_THEME:-/usr/share/sddm/themes/$SDDM_THEME_NAME}"
 SDDM_DIR="${LYNE_SDDM_DIR:-/var/lib/lyne-sddm}"
+# howdy_state: is SDDM's PAM stack (the "sddm" service) set up for Howdy
+# shellcheck source=howdy.sh
+source "$_LYNE_SDDM_LIB/howdy.sh"
 # wallpaper= is written as an absolute path
 [[ "$SDDM_DIR" == /* ]] || SDDM_DIR="$PWD/$SDDM_DIR"
 SDDM_DIR="${SDDM_DIR%/}"
@@ -190,9 +195,10 @@ _sddm_copy() {
     _sddm_write "$dest" < "$src"
 }
 
-# The [General] section: palette, opacity, wallpaper (absolute path), layout
+# The [General] section: palette, opacity, wallpaper (absolute path), layout,
+# howdy (true or nothing)
 _sddm_conf() {
-    local opacity="$1" wallpaper="$2" layout="$3"
+    local opacity="$1" wallpaper="$2" layout="$3" howdy="${4:-}"
     echo "[General]"
     echo "$SDDM_HEADER_SYNCED (lyne sddm), edits here are lost."
     # Values with a comma are quoted, or SDDM reads them as a list
@@ -201,6 +207,7 @@ _sddm_conf() {
     if [[ "$opacity" =~ ^[0-9.]+$ ]]; then echo "backgroundOpacity=$opacity"; fi
     if [[ -n "$wallpaper" ]]; then echo "wallpaper=$wallpaper"; fi
     echo "layout=$(_sddm_layout_id "$layout")"
+    if [[ "$howdy" == true ]]; then echo "howdy=true"; fi
 }
 
 sddm_apply() {
@@ -237,9 +244,16 @@ sddm_apply() {
         rm -f "$SDDM_AVATAR"
     fi
 
+    # Face login: the lock's face unlock is on and SDDM's PAM asks Howdy
+    # (Settings' setup-howdy-sddm.py); else the pill would only fail
+    local howdy=""
+    if [[ "$(_sddm_option howdy .lock.howdy)" == true && "$(howdy_state sddm)" == ready ]]; then
+        howdy=true
+    fi
+
     local conf
     conf=$(_sddm_conf "$(_sddm_option opacity .opacity.background)" "$wallpaper" \
-        "$(_sddm_option layout .sddm.layout)") || return 1
+        "$(_sddm_option layout .sddm.layout)" "$howdy") || return 1
     printf '%s\n' "$conf" | _sddm_write "$SDDM_DIR/theme.conf.user"
 }
 
