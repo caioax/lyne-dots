@@ -38,12 +38,16 @@ Singleton {
     readonly property real opacity: StateService.get("opacity.background", 0.9)
     readonly property string wallpaper: WallpaperService.currentWallpaper
     readonly property string avatar: ProfileService.avatar
+    // Face login on the login screen: the lock's face unlock (the sync also
+    // checks that SDDM's PAM asks Howdy)
+    readonly property bool howdy: StateService.get("lock.howdy", false)
 
     onSyncChanged: schedule()
     onLayoutChanged: schedule()
     onOpacityChanged: schedule()
     onWallpaperChanged: schedule()
     onAvatarChanged: schedule()
+    onHowdyChanged: schedule()
 
     // ThemeService wrote a new palette (preset or auto)
     function paletteWritten() {
@@ -137,7 +141,8 @@ Singleton {
                 layout: layout,
                 opacity: opacity,
                 wallpaper: wallpaper,
-                avatar: avatar
+                avatar: avatar,
+                howdy: howdy
             })
         };
         applyProc.running = true;
