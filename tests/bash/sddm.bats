@@ -539,3 +539,13 @@ fedora_stubs() {
     run conf
     refute_line "howdy=true"
 }
+
+@test "the shell's state.json when ~/.config/quickshell is a real folder (no repo copy)" {
+    rm "$HOME/.config/quickshell"
+    mkdir "$HOME/.config/quickshell"
+    mv "$DOTS_DIR/quickshell/.config/quickshell/state.json" "$HOME/.config/quickshell/state.json"
+    set_state '.layout = 1 | .sddm.layout = "cards"'
+    run sddm sddm_apply
+    run conf
+    assert_line "layout=cards"
+}
