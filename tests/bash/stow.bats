@@ -141,3 +141,17 @@ stowed_home() {
     run in_stow 'stow_default_packages'
     assert_output "$(printf '%s\n' hyprland quickshell local)"
 }
+
+@test "check_stow: without stow, the install command of each family" {
+    path_without stow
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run in_stow 'check_stow'
+    assert_failure
+    assert_output --partial "GNU Stow is not installed!"
+    assert_output --partial "Install with: sudo pacman -S stow"
+    printf 'ID=fedora\n' >"$LYNE_OS_RELEASE"
+    run in_stow 'check_stow'
+    assert_failure
+    assert_output --partial "Install with: sudo dnf install stow"
+}

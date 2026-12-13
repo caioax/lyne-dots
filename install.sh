@@ -161,6 +161,17 @@ missing_packages() {
     )
 }
 
+# The packages of a category Fedora has none of and that aren't installed,
+# "KEY: hint" each (nothing on Arch)
+by_hand_packages() {
+    (
+        source "$PACKAGES_DIR/$1.sh"
+        # shellcheck disable=SC2178 # namerefs to the category's arrays
+        local -n official="${1^^}_PACKAGES" aur="${1^^}_AUR_PACKAGES"
+        lyne_pkg_by_hand "${official[@]}" "${aur[@]}"
+    )
+}
+
 # =============================================================================
 # Install steps (each runs unattended, its output in the log file)
 # =============================================================================
@@ -879,6 +890,17 @@ show_summary() {
         echo -e "${C_WARN}Hyprland:${C_RESET}"
         echo "  - ${hypr_old% *} is installed, this config needs ${hypr_old#* } or newer:"
         echo "    update it before logging in ($(hypr_upgrade_hint))"
+    fi
+
+    # Packages Fedora has none of (none in fedora.map): their hints, the
+    # install still ok
+    local by_hand category
+    by_hand="$(for category in "${CATEGORIES[@]}"; do by_hand_packages "$category"; done)"
+    if [[ -n "$by_hand" ]]; then
+        echo ""
+        echo -e "${C_WARN}Install by hand:${C_RESET}"
+        local line
+        while IFS= read -r line; do echo "  - $line"; done <<<"$by_hand"
     fi
 
     if gpu_multi; then

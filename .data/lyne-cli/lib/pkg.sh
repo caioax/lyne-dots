@@ -24,6 +24,10 @@
 #                               with a package (not none, skip or unmapped)
 #   lyne_pkg_hint KEY...        the command (or hint) to tell the user, on one
 #                               line
+#   lyne_pkg_by_hand KEY...     on Fedora, the keys with no package there
+#                               (none or unmapped) that rpm doesn't know as
+#                               installed, one "KEY: hint" line each; nothing
+#                               on Arch
 #
 # Usage: source this file (it sources distro.sh). The AUR helper comes from
 # lyne_state_file (state.sh) when that is loaded, else yay or paru.
@@ -119,6 +123,20 @@ lyne_pkg_missing() {
         entry="$(_lyne_pkg_entry fedora "$key")" || continue
         case "${entry%% *}" in none | skip) continue ;; esac
         lyne_pkg_installed "$key" || echo "$key"
+    done
+}
+
+lyne_pkg_by_hand() {
+    [[ "$(lyne_distro)" == fedora ]] || return 0
+    local key entry src what
+    for key in "$@"; do
+        entry="$(_lyne_pkg_entry fedora "$key")" ||
+            entry="none no Fedora package known for it yet, try: sudo dnf install $key"
+        read -r src what <<<"$entry"
+        [[ "$src" == none ]] || continue
+        # Installed by hand from another repo (unrar from RPM Fusion nonfree)
+        rpm -q "$key" &>/dev/null && continue
+        echo "$key: $what"
     done
 }
 

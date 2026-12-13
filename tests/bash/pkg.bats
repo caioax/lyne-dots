@@ -314,6 +314,25 @@ downloads() {
     [[ ! -e "$HOME/.local/share/fonts" && ! -e "$HOME/.local/share/icons" ]]
 }
 
+@test "by hand: on Fedora the keys with no package there that rpm doesn't know, with their hint" {
+    run in_lyne pkg -- 'lyne_pkg_by_hand satty unrar kitty'
+    assert_success
+    assert_output ""
+    fedora
+    pkgs kitty
+    run in_lyne pkg -- 'lyne_pkg_by_hand satty unrar kitty archlinux-xdg-menu some-new-tool'
+    assert_success
+    assert_line --index 0 --regexp "^satty: satty isn.t packaged for Fedora: build it from https://github.com/gabm/Satty"
+    assert_line --index 1 "unrar: unrar is in RPM Fusion nonfree (https://rpmfusion.org/Configuration), then: sudo dnf install unrar"
+    assert_line --index 2 "some-new-tool: no Fedora package known for it yet, try: sudo dnf install some-new-tool"
+    assert_equal "${#lines[@]}" 3
+    # unrar from RPM Fusion nonfree, installed by hand
+    pkgs unrar
+    run in_lyne pkg -- 'lyne_pkg_by_hand satty unrar'
+    assert_line --index 0 --partial "satty: "
+    assert_equal "${#lines[@]}" 1
+}
+
 @test "hints: one line per family, from the maps" {
     run in_lyne pkg -- 'lyne_pkg_hint tmux mpvpaper'
     assert_output "sudo pacman -S tmux; yay -S mpvpaper"

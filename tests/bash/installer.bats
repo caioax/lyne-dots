@@ -464,6 +464,30 @@ fedora() {
     refute_line --partial "Bibata_Cursor"
     refute_line --regexp '(pacman -S|yay|paru|makepkg)'
     refute_line --partial "AUR helper set to"
+    # The summary repeats what Fedora has no package for
+    run install --answers "$ANSWERS"
+    assert_line "Install by hand:"
+    assert_line --regexp '^  - satty: satty isn.t packaged for Fedora'
+    assert_line "  - unrar: unrar is in RPM Fusion nonfree (https://rpmfusion.org/Configuration), then: sudo dnf install unrar"
+}
+
+@test "Install by hand: only the categories chosen, without what is installed, never on Arch" {
+    answers "categories=core editor utils" "nvidia=none" "reboot=no"
+    run install --answers "$ANSWERS"
+    assert_success
+    refute_line "Install by hand:"
+    fedora
+    # unrar (editor) installed from RPM Fusion nonfree
+    LYNE_DRY_FRESH="" LYNE_DRY_INSTALLED="unrar=7.1" run install --answers "$ANSWERS"
+    assert_success
+    assert_line "Install by hand:"
+    assert_line --regexp '^  - satty: '
+    refute_line --partial "  - unrar"
+    # satty comes with utils
+    answers "categories=core editor" "nvidia=none" "reboot=no"
+    LYNE_DRY_FRESH="" LYNE_DRY_INSTALLED="unrar=7.1" run install --answers "$ANSWERS"
+    assert_success
+    refute_line "Install by hand:"
 }
 
 @test "Fedora: only what's missing, and a failing dnf only warns" {

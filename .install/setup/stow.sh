@@ -12,6 +12,8 @@ source "$DOTFILES_DIR/.install/lib/log.sh"
 declare -F lyne_state_set >/dev/null || source "$DOTFILES_DIR/.data/lyne-cli/lib/state.sh"
 # config_defaults_seed (the config files kept out of git)
 source "$DOTFILES_DIR/.data/lyne-cli/lib/config-defaults.sh"
+# lyne_pkg_hint (how to install stow on this distro)
+declare -F lyne_pkg_hint >/dev/null || source "$DOTFILES_DIR/.data/lyne-cli/lib/pkg.sh"
 
 # =============================================================================
 # Packages to stow
@@ -127,7 +129,7 @@ stow_default_packages() {
 check_stow() {
     if ! command -v stow &>/dev/null; then
         log_error "GNU Stow is not installed!"
-        log_info "Install with: sudo pacman -S stow"
+        log_info "Install with: $(lyne_pkg_hint stow)"
         return 1
     fi
     return 0

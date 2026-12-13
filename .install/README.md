@@ -61,7 +61,8 @@ there). On Fedora there is no AUR helper step: each category goes through
 Flathub a package needs, downloads what Fedora doesn't package the way the
 configs need it (the Nerd Fonts into `~/.local/share/fonts/NerdFonts`, the
 Bibata cursor through `lyne cursor install`), and prints a hint for the
-packages it can't install.
+packages it can't install; the summary lists those still missing under
+"Install by hand", each with its hint.
 A package that fails to install only warns, on both families.
 
 The config needs a minimum Hyprland version (`.data/lyne-cli/hyprland-min`,
