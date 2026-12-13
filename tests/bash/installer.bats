@@ -447,6 +447,10 @@ fedora() {
     assert_line --regexp '^\[dry-run\] sudo dnf install -y .*ffmpeg-free libavcodec-freeworld'
     # dnf5's transaction lines move the progress bar
     assert_line "[1/3] Installing stow"
+    # Every dnf install in English (the bar counts those lines), whatever
+    # the user's language
+    assert_equal "$(grep -c '^\[dry-run\] dnf runs with LC_ALL=C$' <<<"$output")" \
+        "$(grep -c '^\[dry-run\] dnf install ' <<<"$output")"
     # Flathub apps for the user, each with a command named like on Arch
     assert_equal "$(grep -c '^\[dry-run\] flatpak --user remote-add --if-not-exists flathub ' <<<"$output")" 1
     assert_line "[dry-run] flatpak --user install -y --noninteractive flathub app.zen_browser.zen"
@@ -485,4 +489,16 @@ fedora() {
     assert_success
     assert_line "[dry-run] sudo dnf install -y stow"
     refute_line --partial "pacman"
+}
+
+@test "first login wallpaper: the state's, in .current, never awww outside Hyprland" {
+    answers "categories=core" "nvidia=none" "reboot=no"
+    # Run from GNOME (a Wayland session that isn't Hyprland)
+    WAYLAND_DISPLAY=wayland-0 run install --answers "$ANSWERS"
+    assert_success
+    assert_line "[ok] Wallpaper"
+    assert_equal "$(cat "$DRY/.local/wallpapers/.current")" "$DRY/.local/wallpapers/themes/tokyonight/lyne-tokyonight-contour.jpg"
+    run log
+    assert_line "[INFO] Not in Hyprland: the wallpaper is applied when Hyprland starts."
+    refute_line --regexp "^\[dry-run\] awww"
 }

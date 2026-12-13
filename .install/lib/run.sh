@@ -548,6 +548,7 @@ dnf)
     case "${args[0]:-}" in
     install)
         echo "[dry-run] dnf $*"
+        [[ -n "${LC_ALL:-}" ]] && echo "[dry-run] dnf runs with LC_ALL=$LC_ALL"
         for a in "${args[@]:1}"; do
             [[ "$a" == *rpmfusion-free-release* ]] && echo rpmfusion-free >>"$dry_repos"
         done

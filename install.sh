@@ -103,10 +103,12 @@ install_packages() {
     local -n AUR_PACKAGES_REF="$AUR_ARRAY_NAME" 2>/dev/null || true
 
     # Fedora: the Arch names (AUR ones too) through fedora.map, the repos a
-    # package needs enabled on the way; a failure warns, like on Arch
+    # package needs enabled on the way; a failure warns, like on Arch. dnf in
+    # English (sudo keeps LC_ALL on Fedora): the progress bar counts its
+    # "Installing" lines
     if is_fedora; then
         log_step "Installing $CATEGORY packages..."
-        lyne_pkg_install "${PACKAGES_REF[@]}" "${AUR_PACKAGES_REF[@]}" ||
+        LC_ALL=C lyne_pkg_install "${PACKAGES_REF[@]}" "${AUR_PACKAGES_REF[@]}" ||
             log_warn "Some $CATEGORY packages weren't installed; the output is in the log"
         return 0
     fi
@@ -209,7 +211,7 @@ install_yay() {
 step_base() {
     log_step "Installing GNU Stow, git and jq..."
     if is_fedora; then
-        lyne_pkg_install stow git jq
+        LC_ALL=C lyne_pkg_install stow git jq
     else
         sudo pacman -S --needed --noconfirm stow git jq
     fi
@@ -434,13 +436,21 @@ step_power_profiles() {
 
 step_wallpaper() {
     local CURRENT_FILE="$HOME/.local/wallpapers/.current"
-    local WALLPAPER
+    local WALLPAPER="" STATE_FILE="$HOME/.config/quickshell/state.json"
     if [[ -f "$CURRENT_FILE" ]]; then
-        WALLPAPER="$(cat "$CURRENT_FILE")"
+        WALLPAPER="$(head -n 1 "$CURRENT_FILE")"
     fi
-    # Fallback to default if .current doesn't exist or points to a missing file
+    # Missing or gone: the state's wallpaper (the default theme's on a fresh
+    # install), written to .current, which wallpaper-boot.sh shows at login
     if [[ -z "$WALLPAPER" || ! -f "$WALLPAPER" ]]; then
-        WALLPAPER="$HOME/.local/wallpapers/themes/tokyonight/lyne-tokyonight-contour.jpg"
+        WALLPAPER="$(jq -r '.wallpaper.current // empty' "$STATE_FILE" 2>/dev/null)"
+        WALLPAPER="${WALLPAPER/#\~/$HOME}"
+        [[ -f "$WALLPAPER" ]] || WALLPAPER="$HOME/.local/wallpapers/themes/tokyonight/lyne-tokyonight-contour.jpg"
+        if [[ -f "$WALLPAPER" ]]; then
+            mkdir -p "${CURRENT_FILE%/*}"
+            printf '%s\n' "$WALLPAPER" >"$CURRENT_FILE"
+            log_info "Wallpaper for the first login: ${WALLPAPER/#$HOME/\~}"
+        fi
     fi
 
     # A video wallpaper plays from the next login (wallpaper-boot.sh); awww
@@ -463,9 +473,9 @@ step_wallpaper() {
         return 0
     fi
 
-    # Check if running in a Wayland session
-    if [[ -z "$WAYLAND_DISPLAY" ]]; then
-        log_info "Not in a Wayland session: the wallpaper will be applied when Hyprland starts."
+    # Only inside Hyprland: awww can't draw in another desktop (GNOME, KDE)
+    if [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+        log_info "Not in Hyprland: the wallpaper is applied when Hyprland starts."
         return 0
     fi
 
