@@ -25,10 +25,19 @@
 #   nvidia_apply            makes them (needs sudo; AUR_HELPER for 580xx)
 #   nvidia_status           readable state with what's off (lyne nvidia)
 #
+# Arch only: on Fedora (distro.sh) nvidia_plan sets NV_ACTION=arch-only and
+# stops after the GPU, and nvidia_apply refuses.
+#
 # LYNE_PACMAN_CONF, LYNE_MKINITCPIO_CONF, LYNE_MKINITCPIO_DIR and
 # LYNE_MODULES_DIR point it at test files.
 # Usage: source gpus.sh and log.sh, then this file
 # =============================================================================
+
+# Where this file is, without dirname
+_LYNE_NV_LIB="${BASH_SOURCE[0]%/*}"
+[[ "$_LYNE_NV_LIB" != "${BASH_SOURCE[0]}" ]] || _LYNE_NV_LIB=.
+# shellcheck source=distro.sh
+source "$_LYNE_NV_LIB/distro.sh"
 
 NV_PACMAN_CONF="${LYNE_PACMAN_CONF:-/etc/pacman.conf}"
 NV_MKINITCPIO_CONF="${LYNE_MKINITCPIO_CONF:-/etc/mkinitcpio.conf}"
@@ -41,6 +50,8 @@ NV_MODULES_DIR="${LYNE_MODULES_DIR:-/usr/lib/modules}"
 NV_MODULE_PKGS=(nvidia-open-dkms nvidia-open nvidia-open-lts nvidia-dkms nvidia nvidia-lts
     nvidia-580xx-dkms nvidia-470xx-dkms nvidia-390xx-dkms)
 NV_SUSPEND_UNITS=(nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service)
+# Where the driver comes from on Fedora, which lyne doesn't set up
+NV_FEDORA_HINT="On Fedora, install the driver from RPM Fusion: akmod-nvidia (rpmfusion.org/Howto/NVIDIA)"
 
 _nv_branch_of() {
     case "$1" in
@@ -108,6 +119,10 @@ nvidia_plan() {
     ((GPU_NVIDIA >= 0)) || return 0
     NV_GPU=$GPU_NVIDIA
     NV_FAMILY=${GPU_FAMILY[NV_GPU]} NV_ARCH=${GPU_ARCH[NV_GPU]}
+    if [[ "$(lyne_distro)" == fedora ]]; then
+        NV_ACTION=arch-only
+        return 0
+    fi
 
     local pkg
     for pkg in "${NV_MODULE_PKGS[@]}"; do
@@ -195,6 +210,10 @@ nvidia_plan_lines() {
         echo "${GPU_NAME[NV_GPU]} ($NV_ARCH): $(gpu_driver_note "$NV_FAMILY")."
         return
         ;;
+    arch-only)
+        echo "lyne sets up the NVIDIA driver on Arch only. $NV_FEDORA_HINT."
+        return
+        ;;
     esac
     ((NV_ENABLE_MULTILIB)) && echo "Enable the multilib repository in $NV_PACMAN_CONF (full sync: pacman -Syu)"
     ((${#NV_REMOVE[@]})) && echo "Remove the $NV_CURRENT_BRANCH driver: ${NV_REMOVE[*]}"
@@ -225,6 +244,10 @@ nvidia_apply() {
     none | unsupported)
         log_info "$(nvidia_plan_lines)"
         return 0
+        ;;
+    arch-only)
+        log_error "$(nvidia_plan_lines)"
+        return 1
         ;;
     esac
     local rebuild=0 missing

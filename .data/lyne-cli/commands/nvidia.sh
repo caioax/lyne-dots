@@ -14,11 +14,20 @@ case "$subcmd" in
         echo "newer, nvidia-580xx from the AUR for Maxwell to Volta, nouveau for older"
         echo "cards), the headers of every kernel, and an initramfs drop-in"
         echo "(/etc/mkinitcpio.conf.d/lyne-nvidia.conf) without the kms hook."
+        echo "Arch only for now: on Fedora it says where the driver comes from and stops."
         echo ""
         echo "Subcommands:"
         echo "  status    GPU, driver, kernels and what's off (default)"
         echo "  install   Show the changes, ask, then install or fix the driver (sudo)"
+        return 0
         ;;
+esac
+
+lyne_arch_only "lyne nvidia" "$NV_FEDORA_HINT." \
+    "The NVIDIA variables for Hyprland: copy $DOTS_DIR/.data/hyprland/templates/extra_environment_nvidia.lua" \
+    "to ~/.config/hypr/local/extra_environment.lua" || return 1
+
+case "$subcmd" in
     status)
         gpu_detect
         nvidia_plan 0

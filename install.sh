@@ -570,6 +570,11 @@ _graphics_rows() {
     ui_add "$_GRAPHICS_ASK"
 }
 
+# 0 when the NVIDIA GPU runs on NVIDIA's own driver
+_nvidia_driver_bound() {
+    ((NV_GPU >= 0)) && [[ "${GPU_DRIVER[NV_GPU]}" == nvidia ]]
+}
+
 # The package that installs the driver for this GPU
 _nvidia_driver_pkg() {
     [[ "$NV_FAMILY" == open ]] && echo nvidia-open-dkms || echo "nvidia-580xx-dkms (AUR)"
@@ -596,6 +601,15 @@ q_graphics() {
         _GRAPHICS_ASK="NVIDIA environment variables for Hyprland and UWSM?"
         options+=("none|No|nouveau drives this GPU|1" "env|Yes|only with a driver you set up yourself")
         ;;
+    arch-only)
+        # Fedora: the driver comes from RPM Fusion, lyne only sets the variables
+        _GRAPHICS_ASK="NVIDIA environment variables for Hyprland and UWSM?"
+        if _nvidia_driver_bound; then
+            options+=("env|Yes|the NVIDIA driver is loaded|1" "none|No|")
+        else
+            options+=("none|No|install the driver from RPM Fusion first (akmod-nvidia)|1" "env|Yes|only once the NVIDIA driver is set up")
+        fi
+        ;;
     *)
         _GRAPHICS_ASK="NVIDIA environment variables for Hyprland and UWSM?"
         options+=("env|Yes|for an NVIDIA GPU not listed here" "none|No|no NVIDIA GPU was found|1")
@@ -617,9 +631,14 @@ _gpu_order_label() {
 }
 
 # Only where SDDM is the display manager: it would not show otherwise, and
-# switching display managers is left to the user (lyne sddm install later)
+# switching display managers is left to the user (lyne sddm install later).
+# Never on Fedora: lyne-sddm is built with makepkg
+_sddm_offered() {
+    [[ "$(lyne_distro)" != fedora && "$(sddm_dm)" == sddm ]]
+}
+
 q_sddm() {
-    [[ "$(sddm_dm)" == sddm ]] || return 3
+    _sddm_offered || return 3
     ask_single sddm "Login screen" \
         "SDDM starts your session. lyne-sddm is a login screen in the same style as the lock screen, following the theme." \
         "yes|Install lyne-sddm|built from GitHub with makepkg, selected for the next login|1" \
@@ -724,6 +743,10 @@ answer_defaults() {
         else
             case "$NV_ACTION" in
             install | replace | ok) ANSWERS[nvidia]=driver ;;
+            arch-only)
+                ANSWERS[nvidia]=none
+                _nvidia_driver_bound && ANSWERS[nvidia]="env"
+                ;;
             *) ANSWERS[nvidia]=none ;;
             esac
         fi
@@ -744,8 +767,8 @@ answer_defaults() {
         esac
     fi
     [[ -v "ANSWERS[reboot]" ]] || ANSWERS[reboot]=no
-    # lyne-sddm only where SDDM is the display manager, unless a file says no
-    if [[ "$(sddm_dm)" == sddm ]]; then
+    # lyne-sddm only where it's offered, unless a file says no
+    if _sddm_offered; then
         [[ -v "ANSWERS[sddm]" ]] || ANSWERS[sddm]=yes
     else
         ANSWERS[sddm]=no

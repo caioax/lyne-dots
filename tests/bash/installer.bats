@@ -349,3 +349,50 @@ sddm_repo() {
     assert_line '[ok] Hyprland local files'
     refute_output --partial "this config needs"
 }
+
+# The Fedora family (os-release), for the Arch-only parts
+fedora() {
+    printf 'ID=fedora\n' >"$BATS_TEST_TMPDIR/os-release"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+}
+
+@test "Fedora: no NVIDIA driver step nor lyne-sddm, whatever the answers; variables by default only with the driver loaded" {
+    fedora
+    hybrid
+    sddm_repo
+    ln -s /nonexistent/systemd/sddm.service "$LYNE_DM_LINK"
+    answers "categories=core" "reboot=no" "sddm=yes" "nvidia=driver+multilib"
+    run install --answers "$ANSWERS"
+    assert_success
+    refute_line --partial "NVIDIA driver"
+    refute_line --partial "Login screen"
+    run log
+    assert_line "answer nvidia=none"
+    assert_line "answer sddm=no"
+    refute_line --partial "nvidia-open-dkms"
+    refute_line --partial "makepkg"
+    refute_line --partial "multilib"
+    # Not answered: the variables when NVIDIA's driver runs the GPU
+    rm -f "$DRY"/.cache/lyne/install-*.log
+    answers "categories=core" "reboot=no"
+    run install --answers "$ANSWERS"
+    assert_success
+    run log
+    assert_line "answer nvidia=env"
+    rm -rf "$SYS"
+    fx_gpu "$SYS" 0000:01:00.0 10de:1f9d driver=nouveau card=card0 outputs="DP-1:connected"
+    rm -f "$DRY"/.cache/lyne/install-*.log
+    run install --answers "$ANSWERS"
+    run log
+    assert_line "answer nvidia=none"
+}
+
+@test "Fedora: --packages nvidia refuses and says where the driver comes from" {
+    fedora
+    hybrid
+    run install --packages nvidia
+    assert_failure
+    assert_output --partial "lyne sets up the NVIDIA driver on Arch only"
+    assert_output --partial "akmod-nvidia"
+    refute_output --partial "nvidia-open-dkms"
+}

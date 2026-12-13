@@ -57,7 +57,10 @@ json() {
     # NVIDIA: what lyne nvidia status says
     nvidia_plan 0
     local nv='null'
-    if ((NV_GPU >= 0)); then
+    if [[ "$NV_ACTION" == arch-only ]]; then
+        # Fedora: lyne doesn't look at the driver (Settings says so)
+        nv="$(jq -nc --argjson gpu "$NV_GPU" '{gpu: $gpu, action: "arch-only"}')"
+    elif ((NV_GPU >= 0)); then
         local notes=() version="" loaded="" changes=false
         mapfile -t notes < <(nvidia_status | sed -n 's/^  ! //p')
         [[ -n "$NV_CURRENT" ]] && version="$(_nv_version "$NV_CURRENT")"

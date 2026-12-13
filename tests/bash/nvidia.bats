@@ -180,3 +180,46 @@ plan='echo "action=$NV_ACTION family=$NV_FAMILY current=$NV_CURRENT"; echo "remo
     assert_line "  ! $LYNE_MKINITCPIO_CONF loads the NVIDIA modules early (MODULES): hibernation won't work"
     assert_line "  ! Not everything is set up (lyne nvidia install shows what's missing)"
 }
+
+# The Fedora family (os-release)
+fedora() {
+    printf 'ID=fedora\n' >"$BATS_TEST_TMPDIR/os-release"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+}
+
+@test "Fedora: Arch only, the plan stops at the GPU and apply runs nothing" {
+    fedora
+    laptop
+    run nv "$plan; nvidia_plan_lines"
+    assert_line --partial "action=arch-only family=open current="
+    assert_line "repo="
+    assert_line "lyne sets up the NVIDIA driver on Arch only. On Fedora, install the driver from RPM Fusion: akmod-nvidia (rpmfusion.org/Howto/NVIDIA)."
+    run nv 'nvidia_apply' 1
+    assert_failure
+    assert_output --partial "akmod-nvidia"
+    [[ ! -s "$STUB_LOG" ]]
+    [[ ! -e "$LYNE_MKINITCPIO_DIR" ]]
+    grep -q '^#\[multilib\]' "$LYNE_PACMAN_CONF"
+}
+
+@test "Fedora: lyne nvidia refuses every subcommand but --help; Settings gets only arch-only" {
+    fedora
+    fake_dots
+    laptop
+    local sub
+    for sub in "" status install; do
+        run "$REPO/local/.local/bin/lyne" nvidia $sub </dev/null
+        assert_failure
+        assert_line "lyne nvidia is Arch only for now: there's no Fedora version of it yet"
+        assert_line --partial "akmod-nvidia"
+        assert_line --partial "extra_environment_nvidia.lua"
+    done
+    [[ ! -s "$STUB_LOG" ]]
+    run "$REPO/local/.local/bin/lyne" nvidia --help
+    assert_success
+    assert_line --partial "Arch only for now"
+    run "$REPO/quickshell/.config/quickshell/scripts/gpus.sh" json
+    assert_success
+    run jq -c .nvidia <<<"$output"
+    assert_output '{"gpu":1,"action":"arch-only"}'
+}

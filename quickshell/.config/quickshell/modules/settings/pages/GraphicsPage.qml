@@ -225,7 +225,7 @@ ColumnLayout {
         }
     }
 
-    // What lyne nvidia status says
+    // What lyne nvidia status says (on Fedora only that lyne leaves it alone)
     SettingsGroup {
         title: I18n.tr("NVIDIA driver")
         visible: GpuService.nvidia !== null
@@ -237,6 +237,8 @@ ColumnLayout {
             description: {
                 if (!nv)
                     return "";
+                if (nv.action === "arch-only")
+                    return I18n.tr("lyne sets it up on Arch only. On Fedora, install it from RPM Fusion (akmod-nvidia)");
                 if (nv.action === "unsupported")
                     return GpuService.label(GpuService.gpus[nv.gpu]) + ": " + nv.note;
                 if (nv.current === "")

@@ -53,7 +53,16 @@
 # state.json a moment later. LYNE_SDDM_DIR, LYNE_SDDM_THEME,
 # LYNE_SDDM_PALETTE, LYNE_STATE_FILE, LYNE_DM_LINK, LYNE_SDDM_REPO and
 # LYNE_SDDM_BUILD_DIR point it at test files.
+#
+# Arch only (makepkg, pacman): on Fedora (distro.sh) sddm_install refuses and
+# sddm_update_check finds no package. lyne sddm refuses as a whole there.
 # =============================================================================
+
+# Where this file is, without dirname
+_LYNE_SDDM_LIB="${BASH_SOURCE[0]%/*}"
+[[ "$_LYNE_SDDM_LIB" != "${BASH_SOURCE[0]}" ]] || _LYNE_SDDM_LIB=.
+# shellcheck source=distro.sh
+source "$_LYNE_SDDM_LIB/distro.sh"
 
 SDDM_THEME_NAME="lyne"
 SDDM_THEME="${LYNE_SDDM_THEME:-/usr/share/sddm/themes/$SDDM_THEME_NAME}"
@@ -71,6 +80,8 @@ SDDM_POSTER="${LYNE_SDDM_POSTER:-$DOTS_DIR/quickshell/.config/quickshell/scripts
 SDDM_DM_LINK="${LYNE_DM_LINK:-/etc/systemd/system/display-manager.service}"
 # lyne-sddm is built from its repo (the AUR was down for weeks in 2026-11);
 # the clone stays for the next build
+# lyne-sddm is built with makepkg: nothing on Fedora yet
+SDDM_FEDORA_HINT="On Fedora, the login screen stays the one your display manager shows (GDM, SDDM...)"
 SDDM_REPO="${LYNE_SDDM_REPO:-https://github.com/caioax/lyne-sddm.git}"
 SDDM_BUILD_DIR="${LYNE_SDDM_BUILD_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/lyne/lyne-sddm}"
 
@@ -274,7 +285,10 @@ sddm_target() {
 
 # The commit the installed package was built from (pkgver ...g<hash>, at
 # least 7 characters), empty without the package
-_sddm_installed_version() { pacman -Q lyne-sddm-git 2>/dev/null | awk '{ print $2 }'; }
+_sddm_installed_version() {
+    [[ "$(lyne_distro)" != fedora ]] || return 0
+    pacman -Q lyne-sddm-git 2>/dev/null | awk '{ print $2 }'
+}
 
 # shellcheck disable=SC2034 # read by lyne update
 SDDM_UPD_STATE="" SDDM_UPD_VERSION="" SDDM_UPD_HASH="" SDDM_UPD_REF="" SDDM_UPD_SHA=""
@@ -356,6 +370,7 @@ sddm_build() {
 sddm_install() {
     local channel="${1:-stable}" tty="${2:-}" target ref="" replace=0
     [[ -n "$tty" ]] || { [[ -t 0 ]] && tty=1 || tty=0; }
+    lyne_arch_only "lyne-sddm's install" "$SDDM_FEDORA_HINT" || return 1
     if _sddm_script_install; then
         # Its theme files would clash with the package's. /var/lib/lyne-sddm
         # and lyne.conf stay: the login screen keeps its look and choices

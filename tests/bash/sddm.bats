@@ -447,3 +447,50 @@ installed() { echo "lyne-sddm-git ${2:-0.2.0.r0}.g$(git -C "$SRC" rev-parse --sh
     run sddm 'sddm_update_check stable; echo "$SDDM_UPD_STATE $SDDM_UPD_REF"'
     assert_output "available v0.2.1"
 }
+
+# The Fedora family (os-release)
+fedora() {
+    printf 'ID=fedora\n' >"$BATS_TEST_TMPDIR/os-release"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+}
+
+@test "Fedora: lyne sddm refuses every subcommand but --help, and writes nothing" {
+    fedora
+    install_stubs
+    local sub
+    for sub in "" status apply install; do
+        run lyne sddm $sub </dev/null
+        assert_failure
+        assert_line "lyne sddm is Arch only for now: there's no Fedora version of it yet"
+        assert_line --partial "GDM"
+    done
+    run lyne sddm --help
+    assert_success
+    assert_line --partial "Arch only for now"
+    [[ ! -e "$LYNE_SDDM_DIR/theme.conf.user" ]]
+    [[ ! -s "$STUB_LOG" ]]
+    [[ ! -e "$HOME/.cache/lyne/lyne-sddm" ]]
+    # Nor through the lib (the installer's step)
+    run sddm 'sddm_install latest 0'
+    assert_failure
+    [[ ! -s "$STUB_LOG" ]]
+}
+
+@test "Fedora: Settings sees no login screen and syncs nothing; lyne update offers no rebuild" {
+    fedora
+    local script="$REPO/quickshell/.config/quickshell/scripts/sddm.sh"
+    run "$script" state
+    assert_output absent
+    run "$script" layouts
+    assert_output ""
+    run "$script" apply
+    assert_failure
+    [[ ! -e "$LYNE_SDDM_DIR/theme.conf.user" ]]
+    # Even with a lyne-sddm-git in the package database
+    install_stubs
+    src_commit two
+    installed HEAD~1
+    run sddm 'sddm_offer_update latest 1; echo "state=$SDDM_UPD_STATE version=$SDDM_UPD_VERSION"'
+    assert_success
+    assert_output "state=none version="
+}
