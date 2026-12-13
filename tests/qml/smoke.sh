@@ -346,6 +346,7 @@ EOF
             XCURSOR_THEME="$(jq -r .cursor.theme "$SB/cfg/state.json")" XCURSOR_SIZE="$(jq -r .cursor.size "$SB/cfg/state.json")" \
             QT_FORCE_STDERR_LOGGING=1 \
             LYNE_SDDM_DIR="$SB/sddm" LYNE_DOTS="$SB/home/.lyne-dots" \
+            LYNE_PAM_DIR="$SB/pam.d" LYNE_PAM_MODULES="$SB/security" \
             /usr/bin/setsid dbus-run-session --config-file="$SB/session.conf" -- qs -p "$SB/cfg/shell.qml"
     ) >"$SB/qs.log" 2>&1 &
     for _ in {1..300}; do
@@ -723,7 +724,8 @@ EOF
     step "what's new" ipc whatsnew open ""
     step "what's new closed" ipc whatsnew close
     # Face unlock (experimental) is off by default: no face stack; turned
-    # on without Howdy set up (this sandbox), it stays off
+    # on without Howdy set up (the sandbox's empty LYNE_PAM_DIR and
+    # LYNE_PAM_MODULES, even where Howdy is set up), it stays off
     check "lock › password only by default" ev_is "login" 'LockService.pamService'
     check "lock › face unlock state read" ev_soon true 'LockService.howdyState !== ""'
     step "lock › face unlock on" ev 'StateService.set("lock.howdy", true); "ok"'
