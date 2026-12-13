@@ -1,7 +1,8 @@
 #!/bin/bash
 # Test stand-in for rpm over $FAKE_PKGS ("name version" lines): -q answers
-# whether each package is installed
+# whether each package is installed, -E %fedora the release ($FAKE_FEDORA)
 echo "rpm $*" >>"${STUB_LOG:-/dev/null}"
+[[ "$1" == -E ]] && { echo "${FAKE_FEDORA:-45}"; exit 0; }
 [[ "$1" == -q ]] || exit 0
 shift
 status=0

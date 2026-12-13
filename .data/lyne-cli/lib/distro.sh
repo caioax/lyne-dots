@@ -1,9 +1,9 @@
-# distro.sh - The distro family and its package commands
+# distro.sh - The distro family
 #
-# Arch is lyne's own family and the fallback; Fedora is the second one.
+# Arch is lyne's own family and the fallback; Fedora is the second one. The
+# packages on each family (install, hints): pkg.sh.
 #
 #   lyne_distro                 "fedora" (ID or ID_LIKE in os-release), else "arch"
-#   lyne_pkg_hint PKG...        the install command to tell the user
 #
 # Usage: source this file. LYNE_OS_RELEASE points it at another os-release
 
@@ -15,12 +15,4 @@ lyne_distro() {
     *" fedora "*) echo fedora ;;
     *) echo arch ;;
     esac
-}
-
-lyne_pkg_hint() {
-    if [[ "$(lyne_distro)" == fedora ]]; then
-        echo "sudo dnf install $*"
-    else
-        echo "sudo pacman -S $*"
-    fi
 }

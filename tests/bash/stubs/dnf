@@ -1,8 +1,36 @@
 #!/bin/bash
-# Test stand-in for dnf over $FAKE_PKGS ("name version" lines): install adds
-# the packages
+# Test stand-in for dnf over $FAKE_PKGS ("name version" lines; a group is
+# "@id"): install adds the packages, group list --installed lists the groups.
+# Enabled repos are the lines of $FAKE_REPOS: copr enable O/P adds
+# copr:copr.fedorainfracloud.org:O:P, installing RPM Fusion free's release
+# rpm adds rpmfusion-free.
+# $FAKE_DNF_FAIL: a subcommand (install, copr) that fails
 echo "dnf $*" >>"${STUB_LOG:-/dev/null}"
-[[ "$1" == install ]] || exit 0
-for n in "${@:2}"; do
-    [[ "$n" == -* ]] || grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
-done
+args=()
+for a in "$@"; do [[ "$a" == -* ]] || args+=("$a"); done
+if [[ -n "${FAKE_DNF_FAIL:-}" && "${args[0]:-}" == "$FAKE_DNF_FAIL" ]]; then
+    echo "Error: FAKE_DNF_FAIL" >&2
+    exit 1
+fi
+repos="${FAKE_REPOS:-/dev/null}"
+case "${args[0]:-}" in
+install)
+    for n in "${args[@]:1}"; do
+        if [[ "$n" == *rpmfusion-free-release* ]]; then
+            echo rpmfusion-free >>"$repos"
+        else
+            grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
+        fi
+    done
+    ;;
+repolist)
+    cat "$repos" 2>/dev/null
+    ;;
+copr)
+    [[ "${args[1]:-}" == enable ]] && echo "copr:copr.fedorainfracloud.org:${args[2]%/*}:${args[2]#*/}" >>"$repos"
+    ;;
+group)
+    [[ "${args[1]:-}" == list ]] && sed -n 's/^@\([^ ]*\) .*/\1 Group/p' "$FAKE_PKGS"
+    ;;
+esac
+exit 0

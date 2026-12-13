@@ -20,7 +20,7 @@
 # /etc/pam.d and the module folders, LYNE_HOWDY_MANAGER (pacman, dnf or none)
 # the package manager lyne_distro picks, LYNE_V4L (a /dev/v4l stand-in) and
 # LYNE_V4L_FORMATS (a command printing a device's formats) the cameras, in
-# tests. Needs state.sh (howdy_setup saves lock.*) and distro.sh.
+# tests. Needs state.sh (howdy_setup saves lock.*) and pkg.sh (lyne_distro, lyne_pkg_hint).
 
 HOWDY_SERVICE="lyne-howdy"
 

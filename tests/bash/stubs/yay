@@ -1,3 +1,10 @@
 #!/bin/bash
-# Test stand-in: logs the call
+# Test stand-in: logs the call; -S adds the packages to $FAKE_PKGS
+# ($FAKE_YAY_FAIL: a package whose build fails)
 echo "yay $*" >>"${STUB_LOG:-/dev/null}"
+[[ "$1" == -S ]] || exit 0
+for n in "${@:2}"; do
+    [[ "$n" == -* ]] && continue
+    [[ "$n" == "${FAKE_YAY_FAIL:-}" ]] && { echo "error: FAKE_YAY_FAIL $n" >&2; exit 1; }
+    [[ -z "${FAKE_PKGS:-}" ]] || grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
+done

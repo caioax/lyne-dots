@@ -1,0 +1,144 @@
+# fedora.map - lyne's package names (Arch's) on Fedora, for lib/pkg.sh
+#
+# One line per package: ARCH-NAME  SOURCE  WHAT...
+#
+#   fedora                  WHAT = Fedora package names (@group for a dnf group)
+#   fedora+rpmfusion-free   the same, with RPM Fusion free enabled first
+#   copr:OWNER/PROJECT      the same, with that COPR enabled first
+#   flathub:COMMAND         WHAT = the Flathub app ID; lyne adds a
+#                           ~/.local/bin/COMMAND that runs it, named like
+#                           the Arch package's command
+#   none                    no Fedora package: WHAT is the hint shown instead
+#   skip                    not needed on Fedora
+#
+# lyne enables the COPR, RPM Fusion free and Flathub by itself when a package
+# needs them (never RPM Fusion nonfree). Every name in .install/packages/*.sh
+# needs a line here (the tests check it): `none` is enough when there's no
+# Fedora package yet. Names checked on Fedora 45 by saifymatteo (2026-12-12).
+
+# --- apps ---
+dolphin                      fedora  dolphin
+dolphin-plugins              fedora  dolphin-plugins
+ark                          fedora  ark
+ffmpegthumbs                 fedora  ffmpegthumbs
+kdegraphics-thumbnailers     fedora  kdegraphics-thumbnailers
+mpv                          fedora  mpv
+chromium                     fedora  chromium
+discover                     fedora  plasma-discover plasma-discover-flatpak
+breeze                       fedora  plasma-breeze
+kio-admin                    fedora  kio-admin
+archlinux-xdg-menu           skip
+kservice                     fedora  kf6-kservice
+zen-browser-bin              flathub:zen-browser    app.zen_browser.zen
+spotify                      flathub:spotify        com.spotify.Client
+qview                        fedora  qview
+
+# --- core ---
+hyprland                     copr:lionheartp/Hyprland  hyprland
+uwsm                         copr:lionheartp/Hyprland  uwsm
+hyprsunset                   copr:lionheartp/Hyprland  hyprsunset
+polkit-kde-agent             fedora  polkit-kde
+kitty                        fedora  kitty
+awww                         copr:lionheartp/Hyprland  awww
+xdg-desktop-portal-hyprland  copr:lionheartp/Hyprland  xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk       fedora  xdg-desktop-portal-gtk
+xdg-user-dirs-gtk            fedora  xdg-user-dirs-gtk
+xdg-utils                    fedora  xdg-utils
+
+# --- editor ---
+neovim                       fedora  neovim
+base-devel                   fedora  @development-tools
+gcc                          fedora  gcc
+make                         fedora  make
+unzip                        fedora  unzip
+unrar                        none    unrar is in RPM Fusion nonfree (https://rpmfusion.org/Configuration), then: sudo dnf install unrar
+ripgrep                      fedora  ripgrep
+fd                           fedora  fd-find
+# Fedora's own codecs have no libx264 encoder nor HEVC decoder (video
+# wallpapers need both); libavcodec-freeworld adds them, nothing removed
+ffmpeg                       fedora+rpmfusion-free  ffmpeg-free libavcodec-freeworld
+tree-sitter-cli              fedora  tree-sitter-cli
+lazygit                      fedora  lazygit
+nodejs                       fedora  nodejs
+npm                          fedora  nodejs-npm
+
+# --- fonts ---
+# Fedora's cascadia-code-nf-fonts is family "Cascadia Code NF"; the configs
+# ask for "CaskaydiaCove Nerd Font", which only the release archive has
+ttf-cascadia-code-nerd       none    unpack https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/CascadiaCode.tar.xz into ~/.local/share/fonts
+ttf-nerd-fonts-symbols       none    unpack https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.tar.xz into ~/.local/share/fonts
+noto-fonts                   fedora  google-noto-sans-fonts google-noto-serif-fonts
+noto-fonts-cjk               fedora  google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts
+noto-fonts-emoji             fedora  google-noto-color-emoji-fonts
+
+# --- quickshell ---
+qt6-base                     fedora  qt6-qtbase
+qt6-declarative              fedora  qt6-qtdeclarative
+qt6-wayland                  fedora  qt6-qtwayland
+qt6-svg                      fedora  qt6-qtsvg
+qt6-imageformats             fedora  qt6-qtimageformats
+zenity                       fedora  zenity
+python-dbus                  fedora  python3-dbus
+python-gobject               fedora  python3-gobject
+pciutils                     fedora  pciutils
+mission-center               flathub:missioncenter  io.missioncenter.MissionCenter
+libqalculate                 fedora  qalculate
+cava                         fedora  cava
+udisks2                      fedora  udisks2
+ddcutil                      fedora  ddcutil
+xdg-user-dirs                fedora  xdg-user-dirs
+tesseract                    fedora  tesseract
+tesseract-data-eng           fedora  tesseract-langpack-eng
+tesseract-data-por           fedora  tesseract-langpack-por
+# Fedora's repo has older ones (quickshell 0.2.1, matugen 3.1.0)
+quickshell-git               copr:lionheartp/Hyprland  quickshell
+mpvpaper                     copr:lionheartp/Hyprland  mpvpaper
+
+# --- terminal ---
+zsh                          fedora  zsh
+tmux                         fedora  tmux
+fastfetch                    fedora  fastfetch
+
+# --- theming ---
+nwg-look                     copr:lionheartp/Hyprland  nwg-look
+qt5ct                        fedora  qt5ct
+breeze5                      fedora  plasma-breeze-qt5
+breeze-gtk                   fedora  breeze-gtk
+adw-gtk-theme                fedora  adw-gtk3-theme
+matugen                      copr:lionheartp/Hyprland  matugen
+python-numpy                 fedora  python3-numpy
+python-pillow                fedora  python3-pillow
+librsvg                      fedora  librsvg2-tools
+gtk-update-icon-cache        fedora  gtk-update-icon-cache
+git                          fedora  git
+# Plain qt6ct (no -kde on Fedora) gets the palette and icons too (tested)
+qt6ct-kde                    fedora  qt6ct
+bibata-cursor-theme          none    download https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz and run lyne cursor install on it (needs bsdtar: sudo dnf install bsdtar)
+
+# --- utils ---
+wl-clipboard                 fedora  wl-clipboard
+cliphist                     fedora  cliphist
+playerctl                    fedora  playerctl
+jq                           fedora  jq
+bc                           fedora  bc
+libnotify                    fedora  libnotify
+networkmanager               fedora  NetworkManager
+bluez                        fedora  bluez
+bluez-utils                  fedora  bluez
+pipewire                     fedora  pipewire
+pipewire-pulse               fedora  pipewire-pulseaudio
+pipewire-alsa                fedora  pipewire-alsa
+wireplumber                  fedora  wireplumber
+pavucontrol                  fedora  pavucontrol
+brightnessctl                fedora  brightnessctl
+grim                         fedora  grim
+slurp                        fedora  slurp
+satty                        none    satty isn't packaged for Fedora: build it from https://github.com/gabm/Satty (screenshots work without it, with no editor)
+imagemagick                  fedora  ImageMagick
+qt5-wayland                  fedora  qt5-qtwayland
+flatpak                      fedora  flatpak
+
+# --- migrations and other lyne commands ---
+zapzap                       flathub:zapzap  com.rtosta.zapzap
+adw-gtk3                     fedora  adw-gtk3-theme
+v4l-utils                    fedora  v4l-utils

@@ -2,9 +2,10 @@
 # `lyne_setup` from setup().
 #
 # Every test gets a throwaway HOME and runs with stand-ins (tests/bash/stubs)
-# for sudo, pacman, systemctl, udevadm, mkinitcpio and yay first in PATH:
-# they log each call to $STUB_LOG and keep a fake package database
-# ($FAKE_PKGS, "name version" lines) and enabled units ($FAKE_ENABLED).
+# for sudo, pacman, yay, dnf, rpm, flatpak, systemctl, udevadm, mkinitcpio...
+# first in PATH: they log each call to $STUB_LOG and keep a fake package
+# database ($FAKE_PKGS, "name version" lines), enabled units ($FAKE_ENABLED),
+# dnf repos ($FAKE_REPOS) and Flatpak remotes ($FAKE_REMOTES).
 
 bats_load_library bats-support
 bats_load_library bats-assert
@@ -31,6 +32,8 @@ lyne_setup() {
     export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"
     export FAKE_PKGS="$BATS_TEST_TMPDIR/pkgs"
     export FAKE_ENABLED="$BATS_TEST_TMPDIR/enabled"
+    export FAKE_REPOS="$BATS_TEST_TMPDIR/repos"
+    export FAKE_REMOTES="$BATS_TEST_TMPDIR/remotes"
     : >"$STUB_LOG"
     : >"$FAKE_PKGS"
     : >"$FAKE_ENABLED"

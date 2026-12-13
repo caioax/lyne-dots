@@ -1,0 +1,25 @@
+# arch.map - The Arch exceptions for lib/pkg.sh
+#
+# A package name lyne uses (.install/packages/*.sh, migrations) is an Arch
+# repo package unless it's listed here. One line per package:
+#
+#   NAME  aur      built from the AUR with the helper from Settings ›
+#                  Profile & Region (state .system.aurHelper), else yay or paru
+#
+# The tests check that every *_AUR_PACKAGES name in .install/packages is here.
+
+# apps
+zen-browser-bin      aur
+spotify              aur
+qview                aur
+
+# quickshell
+quickshell-git       aur
+mpvpaper             aur
+
+# theming
+qt6ct-kde            aur
+bibata-cursor-theme  aur
+
+# migrations
+zapzap               aur

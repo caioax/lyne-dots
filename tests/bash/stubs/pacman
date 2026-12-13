@@ -54,6 +54,14 @@ case "$op" in
     done
     exit $status
     ;;
+-T)
+    # The names not installed, exit 127 when there's one
+    status=0
+    for n in "${names[@]}"; do
+        grep -q "^$n " "$db" || { echo "$n"; status=127; }
+    done
+    exit $status
+    ;;
 -Syu | -Sy | -Syy) ;;
 *) exit 0 ;;
 esac

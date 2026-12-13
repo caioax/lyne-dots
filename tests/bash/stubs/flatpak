@@ -1,0 +1,21 @@
+#!/bin/bash
+# Test stand-in for flatpak over $FAKE_PKGS ("app.id version" lines): info
+# answers whether an app is installed, install adds it. Remotes are the
+# lines of $FAKE_REMOTES. $FAKE_FLATPAK_FAIL: a subcommand that fails
+echo "flatpak $*" >>"${STUB_LOG:-/dev/null}"
+args=()
+for a in "$@"; do [[ "$a" == -* ]] || args+=("$a"); done
+if [[ -n "${FAKE_FLATPAK_FAIL:-}" && "${args[0]:-}" == "$FAKE_FLATPAK_FAIL" ]]; then
+    echo "error: FAKE_FLATPAK_FAIL" >&2
+    exit 1
+fi
+remotes="${FAKE_REMOTES:-/dev/null}"
+case "${args[0]:-}" in
+info) grep -q "^${args[1]} " "$FAKE_PKGS" ;;
+install)
+    # install [REMOTE] APP...: the first name is the remote when it's one
+    for n in "${args[@]:2}"; do grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"; done
+    ;;
+remotes) cat "$remotes" 2>/dev/null ;;
+remote-add) grep -qx "${args[1]}" "$remotes" 2>/dev/null || echo "${args[1]}" >>"$remotes" ;;
+esac
