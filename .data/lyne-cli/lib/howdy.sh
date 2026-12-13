@@ -18,8 +18,9 @@
 #
 # LYNE_PAM_DIR and LYNE_PAM_MODULES (folders, space separated) replace
 # /etc/pam.d and the module folders, LYNE_HOWDY_MANAGER (pacman, dnf or none)
-# the package manager, LYNE_V4L (a /dev/v4l stand-in) and LYNE_V4L_FORMATS (a
-# command printing a device's formats) the cameras, in tests. Needs state.sh (howdy_setup saves lock.*).
+# the package manager lyne_distro picks, LYNE_V4L (a /dev/v4l stand-in) and
+# LYNE_V4L_FORMATS (a command printing a device's formats) the cameras, in
+# tests. Needs state.sh (howdy_setup saves lock.*) and distro.sh.
 
 HOWDY_SERVICE="lyne-howdy"
 
@@ -76,13 +77,14 @@ _howdy_formats() {
     v4l2-ctl --device="$1" --list-formats 2>/dev/null | grep -o "'[A-Z0-9]*'" | tr -d "'" | paste -sd' '
 }
 
+# The distro family's package manager (lib/distro.sh), if it's there
 _howdy_manager() {
     if [[ -n "${LYNE_HOWDY_MANAGER:-}" ]]; then
         echo "$LYNE_HOWDY_MANAGER"
-    elif command -v pacman &>/dev/null; then
-        echo pacman
-    elif command -v dnf &>/dev/null; then
-        echo dnf
+    elif [[ "$(lyne_distro)" == fedora ]]; then
+        command -v dnf &>/dev/null && echo dnf
+    else
+        command -v pacman &>/dev/null && echo pacman
     fi
 }
 
@@ -149,7 +151,7 @@ howdy_setup() {
     echo "2/5 Camera: an infrared (IR) one works best; a webcam needs good light"
     local cams=() names=() irs=() current choice i path name ir mark
     command -v v4l2-ctl &>/dev/null || {
-        echo "   v4l2-ctl lists the cameras: $( [[ "$(_howdy_manager)" == dnf ]] && echo "sudo dnf install v4l-utils" || echo "sudo pacman -S v4l-utils")"
+        echo "   v4l2-ctl lists the cameras: $(lyne_pkg_hint v4l-utils)"
         return 1
     }
     while IFS=$'\t' read -r path name ir; do

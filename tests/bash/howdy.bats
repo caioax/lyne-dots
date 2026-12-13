@@ -33,9 +33,13 @@ setup() {
 }
 
 @test "install: the AUR helper on Arch, the scottnelson/howdy COPR on Fedora" {
-    LYNE_HOWDY_MANAGER=pacman run in_lyne howdy -- 'howdy_install'
+    # The family from lib/distro.sh picks the manager, though both are in PATH
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run in_lyne distro howdy -- 'howdy_install'
     assert_success
-    LYNE_HOWDY_MANAGER=dnf run in_lyne howdy -- 'howdy_install'
+    printf 'ID=nobara\nID_LIKE="rhel fedora"\n' >"$LYNE_OS_RELEASE"
+    run in_lyne distro howdy -- 'howdy_install'
     assert_success
     run cat "$STUB_LOG"
     assert_line "yay -S --needed howdy"
@@ -44,7 +48,7 @@ setup() {
 }
 
 @test "install: neither pacman nor dnf points to Howdy's page" {
-    LYNE_HOWDY_MANAGER=none run in_lyne howdy -- 'howdy_install'
+    LYNE_HOWDY_MANAGER=none run in_lyne distro howdy -- 'howdy_install'
     assert_failure
     assert_output --partial "https://github.com/boltgolt/howdy"
 }

@@ -11,6 +11,7 @@ SELF="$(realpath "${BASH_SOURCE[0]}")"
 DOTS_DIR="$(cd "$(dirname "$SELF")/../../../.." && pwd)"
 
 source "$DOTS_DIR/.data/lyne-cli/lib/state.sh"
+source "$DOTS_DIR/.data/lyne-cli/lib/distro.sh"
 source "$DOTS_DIR/.data/lyne-cli/lib/howdy.sh"
 
 case "${1:-}" in
