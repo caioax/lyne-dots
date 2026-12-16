@@ -494,3 +494,31 @@ fedora() {
     assert_success
     assert_output "state=none version="
 }
+
+@test "howdy: the face login pill only with the lock's face unlock and pam_howdy in SDDM's PAM" {
+    export LYNE_PAM_DIR="$BATS_TEST_TMPDIR/pam.d" LYNE_PAM_MODULES="$BATS_TEST_TMPDIR/security"
+    mkdir -p "$LYNE_PAM_DIR" "$LYNE_PAM_MODULES"
+    : >"$LYNE_PAM_MODULES/pam_howdy.so"
+    echo 'auth substack password-auth' >"$LYNE_PAM_DIR/sddm"
+    set_state '.lock.howdy = true'
+    run sddm sddm_apply
+    run conf
+    refute_line "howdy=true"
+    echo 'auth [success=1 default=ignore] pam_howdy.so' >>"$LYNE_PAM_DIR/sddm"
+    run sddm sddm_apply
+    run conf
+    assert_line "howdy=true"
+    run sddm 'LYNE_SDDM_OPTIONS='"'"'{"howdy": false}'"'"' sddm_apply'
+    run conf
+    refute_line "howdy=true"
+}
+
+@test "the shell's state.json when ~/.config/quickshell is a real folder (no repo copy)" {
+    rm "$HOME/.config/quickshell"
+    mkdir "$HOME/.config/quickshell"
+    mv "$DOTS_DIR/quickshell/.config/quickshell/state.json" "$HOME/.config/quickshell/state.json"
+    set_state '.layout = 1 | .sddm.layout = "cards"'
+    run sddm sddm_apply
+    run conf
+    assert_line "layout=cards"
+}
