@@ -345,7 +345,7 @@ ColumnLayout {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: I18n.tr("Unlock with Howdy")
+                text: face.busy ? I18n.tr("Looking for your face…") : I18n.tr("Unlock with Howdy")
                 font.family: Config.font
                 font.pixelSize: Config.fontSizeSmall
                 color: faceRow.tint
