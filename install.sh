@@ -516,7 +516,8 @@ step_theming() {
     setup_theming
 }
 
-# The lyne-sddm login screen, built with makepkg (lib/sddm.sh). The shell
+# The lyne-sddm login screen: built with makepkg, on Fedora its install.sh
+# (lib/sddm.sh). The shell
 # syncs it on its first start
 step_sddm() {
     source "$DOTFILES_DIR/.data/lyne-cli/lib/sddm.sh"
@@ -685,17 +686,25 @@ _gpu_order_label() {
 }
 
 # Only where SDDM is the display manager: it would not show otherwise, and
-# switching display managers is left to the user (lyne sddm install later).
-# Never on Fedora: lyne-sddm is built with makepkg
+# switching display managers is left to the user (lyne sddm install later)
 _sddm_offered() {
-    [[ "$(lyne_distro)" != fedora && "$(sddm_dm)" == sddm ]]
+    [[ "$(sddm_dm)" == sddm ]]
+}
+
+# How lyne-sddm gets installed here (lib/sddm.sh)
+_sddm_how() {
+    if [[ "$(lyne_distro)" == fedora ]]; then
+        echo "lyne-sddm's install.sh from GitHub"
+    else
+        echo "built from GitHub with makepkg"
+    fi
 }
 
 q_sddm() {
     _sddm_offered || return 3
     ask_single sddm "Login screen" \
         "SDDM starts your session. lyne-sddm is a login screen in the same style as the lock screen, following the theme." \
-        "yes|Install lyne-sddm|built from GitHub with makepkg, selected for the next login|1" \
+        "yes|Install lyne-sddm|$(_sddm_how), selected for the next login|1" \
         "no|Keep the current one|lyne sddm install adds it later"
 }
 
@@ -759,7 +768,7 @@ review_rows() {
     if [[ " $categories " == *" terminal "* && "$SHELL" != *zsh* ]]; then
         rows+=("Shell|Zsh becomes the default shell")
     fi
-    [[ "${ANSWERS[sddm]:-no}" == yes ]] && rows+=("Login screen|lyne-sddm, built with makepkg")
+    [[ "${ANSWERS[sddm]:-no}" == yes ]] && rows+=("Login screen|lyne-sddm, $([[ "$(lyne_distro)" == fedora ]] && echo "its install.sh" || echo "built with makepkg")")
     if [[ "${ANSWERS[reboot]}" == yes ]]; then
         rows+=("Reboot|after a $REBOOT_SECONDS second countdown")
     else

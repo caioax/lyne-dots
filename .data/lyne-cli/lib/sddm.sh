@@ -34,7 +34,9 @@
 #   sddm_install [ch]    build and install the lyne-sddm-git package for the
 #     [tty]              channel (stable: newest release tag), then run
 #                        lyne-sddm (sync dir + theme selected); a script
-#                        install is replaced when the user agrees
+#                        install is replaced when the user agrees. On Fedora:
+#                        the packages and font (pkg.sh), the font copied for
+#                        the greeter, then lyne-sddm's install.sh from the clone
 #   sddm_target <ch>     "<ref> <sha>" the channel builds: the newest vX.Y.Z
 #                        tag (stable, main when there's none) or main
 #   sddm_update_check    SDDM_UPD_* for the channel: none (not a package),
@@ -54,15 +56,16 @@
 # LYNE_SDDM_PALETTE, LYNE_STATE_FILE, LYNE_DM_LINK, LYNE_SDDM_REPO and
 # LYNE_SDDM_BUILD_DIR point it at test files.
 #
-# Arch only (makepkg, pacman): on Fedora (distro.sh) sddm_install refuses and
-# sddm_update_check finds no package. lyne sddm refuses as a whole there.
+# On Fedora (distro.sh) there's no package: sddm_install runs lyne-sddm's own
+# install.sh, and sddm_update_check finds nothing (lyne sddm install again
+# updates it). LYNE_SDDM_FONT_DIR is the system font dir for tests.
 # =============================================================================
 
 # Where this file is, without dirname
 _LYNE_SDDM_LIB="${BASH_SOURCE[0]%/*}"
 [[ "$_LYNE_SDDM_LIB" != "${BASH_SOURCE[0]}" ]] || _LYNE_SDDM_LIB=.
-# shellcheck source=distro.sh
-source "$_LYNE_SDDM_LIB/distro.sh"
+# shellcheck source=pkg.sh
+source "$_LYNE_SDDM_LIB/pkg.sh"
 
 SDDM_THEME_NAME="lyne"
 SDDM_THEME="${LYNE_SDDM_THEME:-/usr/share/sddm/themes/$SDDM_THEME_NAME}"
@@ -80,8 +83,8 @@ SDDM_POSTER="${LYNE_SDDM_POSTER:-$DOTS_DIR/quickshell/.config/quickshell/scripts
 SDDM_DM_LINK="${LYNE_DM_LINK:-/etc/systemd/system/display-manager.service}"
 # lyne-sddm is built from its repo (the AUR was down for weeks in 2026-11);
 # the clone stays for the next build
-# lyne-sddm is built with makepkg: nothing on Fedora yet
-SDDM_FEDORA_HINT="On Fedora, the login screen stays the one your display manager shows (GDM, SDDM...)"
+# The greeter runs as the sddm user and only sees system fonts
+SDDM_FONT_DIR="${LYNE_SDDM_FONT_DIR:-/usr/local/share/fonts/lyne-sddm}"
 SDDM_REPO="${LYNE_SDDM_REPO:-https://github.com/caioax/lyne-sddm.git}"
 SDDM_BUILD_DIR="${LYNE_SDDM_BUILD_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/lyne/lyne-sddm}"
 
@@ -258,7 +261,9 @@ sddm_dm() {
 # The theme files from the old script install (not pacman's): the package
 # would clash with them
 _sddm_script_install() {
-    [[ -f "$SDDM_THEME/metadata.desktop" ]] &&
+    # Fedora has no package to replace it with
+    [[ "$(lyne_distro)" != fedora ]] &&
+        [[ -f "$SDDM_THEME/metadata.desktop" ]] &&
         ! pacman -Qqo "$SDDM_THEME/metadata.desktop" &>/dev/null
 }
 
@@ -370,7 +375,10 @@ sddm_build() {
 sddm_install() {
     local channel="${1:-stable}" tty="${2:-}" target ref="" replace=0
     [[ -n "$tty" ]] || { [[ -t 0 ]] && tty=1 || tty=0; }
-    lyne_arch_only "lyne-sddm's install" "$SDDM_FEDORA_HINT" || return 1
+    if [[ "$(lyne_distro)" == fedora ]]; then
+        _sddm_install_fedora "$channel"
+        return
+    fi
     if _sddm_script_install; then
         # Its theme files would clash with the package's. /var/lib/lyne-sddm
         # and lyne.conf stay: the login screen keeps its look and choices
@@ -389,6 +397,40 @@ sddm_install() {
     sddm_build "$ref" "$replace" || return 1
     echo ":: Setting it up (lyne-sddm)"
     lyne-sddm || return 1
+}
+
+# Fedora: no package (makepkg is Arch's), so lyne-sddm's own install.sh, from
+# the clone at the channel's ref. It copies the theme, creates the sync dir
+# and selects the theme; asks for sudo, never restarts SDDM
+_sddm_install_fedora() {
+    local channel="$1" target ref fonts
+    echo ":: Packages (sddm, Qt Quick, the CaskaydiaCove Nerd Font)"
+    lyne_pkg_install sddm qt6-declarative ttf-cascadia-code-nerd || return 1
+    # pkg.sh puts the font in ~/.local/share/fonts: copy the family the theme
+    # asks for (not the Mono and Propo ones) where the greeter can read it
+    echo ":: Copying the font to $SDDM_FONT_DIR for the greeter"
+    if [[ -n "${LYNE_DRY_RUN:-}" ]]; then
+        echo "[dry-run] would copy CaskaydiaCoveNerdFont-*.ttf to $SDDM_FONT_DIR"
+    else
+        fonts=$(compgen -G "${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFonts/CascadiaCode/CaskaydiaCoveNerdFont-*.ttf") ||
+            { echo "lyne-sddm: the CaskaydiaCove Nerd Font isn't in ~/.local/share/fonts" >&2; return 1; }
+        # shellcheck disable=SC2086 # the font files, one per line
+        sudo mkdir -p "$SDDM_FONT_DIR" && sudo cp -f -- $fonts "$SDDM_FONT_DIR/" &&
+            sudo fc-cache -f "$SDDM_FONT_DIR" || return 1
+    fi
+    target=$(sddm_target "$channel") || { echo "lyne-sddm: $SDDM_REPO isn't reachable" >&2; return 1; }
+    ref=${target%% *}
+    echo ":: lyne-sddm $ref"
+    if [[ -d "$SDDM_BUILD_DIR/.git" ]]; then
+        GIT_TERMINAL_PROMPT=0 timeout 300 git -C "$SDDM_BUILD_DIR" fetch -q --depth 1 origin "$ref" &&
+            git -C "$SDDM_BUILD_DIR" checkout -q -f --detach FETCH_HEAD || return 1
+    else
+        rm -rf "$SDDM_BUILD_DIR"
+        mkdir -p "$(dirname "$SDDM_BUILD_DIR")" || return 1
+        GIT_TERMINAL_PROMPT=0 timeout 300 git clone -q --depth 1 --branch "$ref" "$SDDM_REPO" "$SDDM_BUILD_DIR" || return 1
+    fi
+    echo ":: Installing it (lyne-sddm's install.sh)"
+    (cd "$SDDM_BUILD_DIR" && ./install.sh) || return 1
 }
 
 # lyne update's part: says what's new and asks before rebuilding. Without a

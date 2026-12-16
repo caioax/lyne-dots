@@ -8,8 +8,6 @@
 #                       reset to the theme's defaults with the sync off)
 #
 # Options come in LYNE_SDDM_OPTIONS (state.json is saved a moment later).
-# Arch only, like lyne sddm: on Fedora the state is absent (the page hides
-# the group) and nothing is written.
 
 set -uo pipefail
 
@@ -17,12 +15,6 @@ SELF="$(realpath "${BASH_SOURCE[0]}")"
 DOTS_DIR="$(cd "$(dirname "$SELF")/../../../.." && pwd)"
 
 source "$DOTS_DIR/.data/lyne-cli/lib/sddm.sh"
-
-if [[ "$(lyne_distro)" == fedora ]]; then
-    [[ "${1:-}" == state ]] && echo absent
-    [[ "${1:-}" == apply ]] && exit 1
-    exit 0
-fi
 
 case "${1:-}" in
     state) sddm_state ;;
