@@ -5,102 +5,55 @@ import qs.services
 import "../rows/"
 import "../../../services/launcherIcons.js" as Icons
 
-// Icon of the bar's launcher button, as a grid below the label: the lyne-dots
-// logo and the detected distro with their names, then the distros and the
-// generic icons, named on hover. The list is launcherIcons.js
+// Icon of the bar's launcher button, as a grid below the label: the icons that
+// move first (they show how on hover and click), then the distros' logos. The list is
+// launcherIcons.js
 SettingRow {
     id: root
 
-    // The icon in use; a value the list doesn't have shows as the logo
-    readonly property string current: Icons.resolve(StateService.get(path, "lyne"), []).id
+    readonly property string current: Icons.choice(StateService.get(path, "lyne"), DistroService.ids)
 
-    readonly property var genericNames: ({
-            "tux": "Tux", // i18n-ignore
+    readonly property var drawnNames: ({
             "grid": I18n.tr("Apps grid"),
-            "search": I18n.tr("Magnifier"),
-            "rocket": I18n.tr("Rocket"),
             "star": I18n.tr("Star"),
             "menu": I18n.tr("Menu"),
+            "search": I18n.tr("Magnifier"),
+            "rocket": I18n.tr("Rocket"),
             "hyprland": "Hyprland" // i18n-ignore
         })
 
+    // The icons light up one by one; the row itself isn't a button
+    color: Config.cardColor
+
     below: Column {
         width: parent.width
-        spacing: Config.spacing
+        spacing: Config.spacing * 1.5
 
-        Flow {
-            width: parent.width
-            spacing: Config.padding
-
-            LauncherIconTile {
-                value: "lyne"
-                isCurrent: value === root.current
-                baseColor: root.controlColor
-                onClicked: StateService.set(root.path, value)
-                name: "lyne-dots" // i18n-ignore
-                named: true
-            }
-
-            LauncherIconTile {
-                value: "distro"
-                isCurrent: value === root.current
-                baseColor: root.controlColor
-                onClicked: StateService.set(root.path, value)
-                name: I18n.tr("Auto")
-                named: true
-            }
-        }
-
-        Caption {
-            text: I18n.tr("Distros")
-        }
-
-        Flow {
-            width: parent.width
-            spacing: Config.padding
-
-            Repeater {
-                model: Icons.distros
-
-                LauncherIconTile {
-                    required property var modelData
-
-                    value: modelData.id
-                    isCurrent: value === root.current
-                    baseColor: root.controlColor
-                    onClicked: StateService.set(root.path, value)
-                    name: modelData.name
+        LauncherIconBlock {
+            current: root.current
+            onPicked: value => StateService.set(root.path, value)
+            title: I18n.tr("Animated")
+            choices: [
+                {
+                    id: "lyne",
+                    name: "lyne-dots" // i18n-ignore
                 }
-            }
+            ].concat(Icons.drawn.map(id => ({
+                        id: id,
+                        name: root.drawnNames[id] ?? id
+                    })))
         }
 
-        Caption {
-            text: I18n.tr("Generic")
-        }
-
-        Flow {
-            width: parent.width
-            spacing: Config.padding
-
-            Repeater {
-                model: Icons.generic
-
-                LauncherIconTile {
-                    required property var modelData
-
-                    value: modelData.id
-                    isCurrent: value === root.current
-                    baseColor: root.controlColor
-                    onClicked: StateService.set(root.path, value)
-                    name: root.genericNames[modelData.id] ?? modelData.id
+        LauncherIconBlock {
+            current: root.current
+            onPicked: value => StateService.set(root.path, value)
+            title: I18n.tr("Distros")
+            choices: Icons.distros.concat([
+                {
+                    id: "tux",
+                    name: "Tux" // i18n-ignore
                 }
-            }
+            ])
         }
-    }
-
-    component Caption: Text {
-        font.family: Config.font
-        font.pixelSize: Config.fontSizeSmall
-        color: Config.subtextColor
     }
 }

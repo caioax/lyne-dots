@@ -123,16 +123,19 @@ ColumnLayout {
 
         LauncherIconPicker {
             label: I18n.tr("Icon")
-            description: I18n.tr("The lyne-dots logo, a distro's logo (Auto finds yours) or a generic icon")
+            description: I18n.tr("The lyne-dots logo, an icon that moves or a distro's logo")
             path: "bar.launcher.icon"
         }
 
         ToggleRow {
             label: I18n.tr("Animate")
             description: ({
-                    "grid": I18n.tr("A wave crosses the squares on hover, and they turn into a diamond while the launcher is open"),
-                    "star": I18n.tr("The star turns on hover, and a small one shows up beside it while the launcher is open"),
-                    "menu": I18n.tr("The middle line shrinks on hover, and the lines cross into an X while the launcher is open")
+                    "grid": I18n.tr("A wave crosses the squares on hover and comes back when the mouse leaves; they turn into a diamond while the launcher is open"),
+                    "star": I18n.tr("The star turns on hover and turns back when the mouse leaves; a small one shows up beside it while the launcher is open"),
+                    "menu": I18n.tr("The middle line shrinks on hover, and the lines cross into an X while the launcher is open"),
+                    "search": I18n.tr("The magnifier turns to the other side on hover, and its lens fills while the launcher is open"),
+                    "rocket": I18n.tr("The rocket lifts off on hover, and flies at an angle while the launcher is open"),
+                    "hyprland": I18n.tr("The drop fills halfway on hover, and to the top while the launcher is open")
                 })[Config.barLauncherIcon] ?? I18n.tr("The dot bounces on hover and rides the line when the launcher opens; the logo draws itself when the shell starts")
             path: "bar.launcher.animate"
             enabled: LauncherIcons.resolve(Config.barLauncherIcon, []).animated

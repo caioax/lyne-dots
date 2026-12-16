@@ -60,38 +60,36 @@ const distros = [
     { id: "gentoo", name: "Gentoo" }
 ];
 
-// Icons of no distro, in the order Settings shows them (their names are
-// translated there: LauncherIconPicker.qml). The ones without a glyph are
-// drawn by LauncherShape.qml
-const generic = [
-    { id: "tux", glyph: tux },
-    { id: "grid", glyph: "" },
-    { id: "search", glyph: "\u{f0349}" }, // md-magnify
-    { id: "rocket", glyph: "\u{f0463}" }, // md-rocket
-    { id: "star", glyph: "" },
-    { id: "menu", glyph: "" },
-    { id: "hyprland", glyph: "\u{f359}" }
-];
+// The icons drawn by LauncherShape.qml, in the order Settings shows them
+// (their names are translated there: LauncherIconPicker.qml). Like the logo,
+// and unlike the glyphs, they move
+const drawn = ["grid", "star", "menu", "search", "rocket", "hyprland"];
 
-// Glyph of the first distro that has one, in the order of `ids` (ID, then
-// ID_LIKE: distro.js), else Tux
+// The first distro that has a glyph, in the order of `ids` (ID, then ID_LIKE:
+// distro.js), else Tux
 // (no Object.hasOwn: the QML engine lacks it)
-function distroGlyph(ids) {
-    const id = (ids ?? []).find(i => Object.prototype.hasOwnProperty.call(distroGlyphs, i));
-    return id !== undefined ? distroGlyphs[id] : tux;
+function detected(ids) {
+    return (ids ?? []).find(i => Object.prototype.hasOwnProperty.call(distroGlyphs, i)) ?? "tux";
 }
 
 // bar.launcher.icon -> { id, glyph, animated }. An empty glyph means the
-// icon is drawn in QML (LyneLogo, LauncherShape). "distro" follows `ids`; a value Settings doesn't
-// offer is the lyne-dots logo. Only drawn icons move: a glyph can't split
-// into parts
+// icon is drawn in QML (LyneLogo, LauncherShape); only those move, a glyph
+// can't split into parts. "distro" is the detected one (older setups have it;
+// Settings only offers distros by name); an unknown value is the logo
 function resolve(icon, ids) {
     if (icon === "distro")
-        return { id: icon, glyph: distroGlyph(ids), animated: false };
+        return { id: icon, glyph: distroGlyphs[detected(ids)] ?? tux, animated: false };
     if (distros.some(d => d.id === icon))
         return { id: icon, glyph: distroGlyphs[icon], animated: false };
-    const shape = generic.find(g => g.id === icon);
-    if (shape)
-        return { id: icon, glyph: shape.glyph, animated: shape.glyph === "" };
+    if (icon === "tux")
+        return { id: icon, glyph: tux, animated: false };
+    if (drawn.includes(icon))
+        return { id: icon, glyph: "", animated: true };
     return { id: "lyne", glyph: "", animated: true };
+}
+
+// The icon Settings marks as in use: "distro" is the detected one, if listed
+function choice(icon, ids) {
+    const id = resolve(icon, ids).id;
+    return id === "distro" ? detected(ids) : id;
 }
