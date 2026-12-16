@@ -16,7 +16,8 @@ Rectangle {
     property bool isCurrent: false
     // Background at rest (SettingRow.controlColor)
     property color baseColor: Config.surface1Color
-    readonly property string glyph: Icons.resolve(value, DistroService.ids).glyph
+    readonly property var shown: Icons.resolve(value, DistroService.ids)
+    readonly property string glyph: shown.glyph
 
     signal clicked
 
@@ -42,8 +43,16 @@ Rectangle {
 
         LyneLogo {
             anchors.verticalCenter: parent.verticalCenter
-            visible: tile.glyph === ""
+            visible: tile.shown.id === "lyne"
             height: Config.fontSizeLarge
+        }
+
+        LauncherShape {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: tile.glyph === "" && tile.shown.id !== "lyne"
+            shape: tile.shown.id
+            height: Config.fontSizeIcon
+            color: tile.isCurrent ? Config.accentColor : Config.textColor
         }
 
         Text {

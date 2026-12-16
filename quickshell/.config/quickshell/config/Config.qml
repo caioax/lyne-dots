@@ -158,7 +158,8 @@ Singleton {
     // a generic icon: services/launcherIcons.js
     readonly property string barLauncherStyle: getState("bar.launcher.style", "logo")
     readonly property string barLauncherIcon: getState("bar.launcher.icon", "lyne")
-    // The dot hops on hover and grows while the launcher is open (logo only)
+    // Motion on hover and while the launcher is open, for the icons drawn in
+    // QML (the logo, the apps grid, the star and the menu)
     readonly property bool barLauncherAnimate: getState("bar.launcher.animate", true)
     // Right/middle click: "none", "actions", "clipboard", "settings" or "power"
     readonly property string barLauncherRightClick: getState("bar.launcher.rightClick", "actions")

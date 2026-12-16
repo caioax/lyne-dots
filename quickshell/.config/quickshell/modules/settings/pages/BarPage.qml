@@ -129,7 +129,11 @@ ColumnLayout {
 
         ToggleRow {
             label: I18n.tr("Animate")
-            description: I18n.tr("The dot bounces on hover and rides the line when the launcher opens; the logo draws itself when the shell starts")
+            description: ({
+                    "grid": I18n.tr("A wave crosses the squares on hover, and they turn into a diamond while the launcher is open"),
+                    "star": I18n.tr("The star turns on hover, and a small one shows up beside it while the launcher is open"),
+                    "menu": I18n.tr("The middle line shrinks on hover, and the lines cross into an X while the launcher is open")
+                })[Config.barLauncherIcon] ?? I18n.tr("The dot bounces on hover and rides the line when the launcher opens; the logo draws itself when the shell starts")
             path: "bar.launcher.animate"
             enabled: LauncherIcons.resolve(Config.barLauncherIcon, []).animated
         }

@@ -61,14 +61,15 @@ const distros = [
 ];
 
 // Icons of no distro, in the order Settings shows them (their names are
-// translated there: LauncherIconPicker.qml)
+// translated there: LauncherIconPicker.qml). The ones without a glyph are
+// drawn by LauncherShape.qml
 const generic = [
     { id: "tux", glyph: tux },
-    { id: "grid", glyph: "\u{f0570}" }, // md-view_grid
+    { id: "grid", glyph: "" },
     { id: "search", glyph: "\u{f0349}" }, // md-magnify
     { id: "rocket", glyph: "\u{f0463}" }, // md-rocket
-    { id: "star", glyph: "\u{f0ae2}" }, // md-star_four_points
-    { id: "menu", glyph: "\u{f035c}" }, // md-menu
+    { id: "star", glyph: "" },
+    { id: "menu", glyph: "" },
     { id: "hyprland", glyph: "\u{f359}" }
 ];
 
@@ -81,7 +82,7 @@ function distroGlyph(ids) {
 }
 
 // bar.launcher.icon -> { id, glyph, animated }. An empty glyph means the
-// icon is drawn in QML. "distro" follows `ids`; a value Settings doesn't
+// icon is drawn in QML (LyneLogo, LauncherShape). "distro" follows `ids`; a value Settings doesn't
 // offer is the lyne-dots logo. Only drawn icons move: a glyph can't split
 // into parts
 function resolve(icon, ids) {
@@ -91,6 +92,6 @@ function resolve(icon, ids) {
         return { id: icon, glyph: distroGlyphs[icon], animated: false };
     const shape = generic.find(g => g.id === icon);
     if (shape)
-        return { id: icon, glyph: shape.glyph, animated: false };
+        return { id: icon, glyph: shape.glyph, animated: shape.glyph === "" };
     return { id: "lyne", glyph: "", animated: true };
 }

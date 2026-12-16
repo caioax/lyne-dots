@@ -5,13 +5,13 @@ import qs.config
 import qs.services
 import "../services/launcherIcons.js" as Icons
 
-// Bar button that opens the launcher. Shows the lyne-dots logo (or a Nerd
-// Font glyph, launcherIcons.js) in one of three styles:
+// Bar button that opens the launcher. Shows the lyne-dots logo (or another
+// icon, launcherIcons.js) in one of three styles:
 //   logo    — no background at rest, a pill the size of the logo on hover
 //   pill    — a soft accent pill that is always there
 //   compact — a round button
-// With `bar.launcher.animate` the logo comes alive (see MOTION); a glyph stays
-// still. Right and middle click run the configured actions
+// With `bar.launcher.animate` the drawn icons (the logo and LauncherShape's)
+// come alive (see MOTION); a glyph stays still. Right and middle click run the configured actions
 BarButton {
     id: root
 
@@ -25,6 +25,9 @@ BarButton {
 
     // { id, glyph, animated }: what `icon` draws
     readonly property var shown: Icons.resolve(icon, DistroService.ids)
+
+    readonly property string shownId: shown.id
+    readonly property bool isLogo: shownId === "lyne"
 
     readonly property bool lit: hovered || active || showLit
 
@@ -81,6 +84,8 @@ BarButton {
     //            window rendering at the refresh rate)
     //   press  — the logo squeezes and pops back on release
     //   start  — the line draws itself once and the dot pops in
+    // LauncherShape has its own hover and open motions, one number each, and
+    // the same press
     property real lift: 0
     property real stretch: 0
     property real travel: 0
@@ -90,6 +95,8 @@ BarButton {
     property real press: motionOn && pressed ? 1 : 0
     property real draw: 1
     property real pop: 1
+    property real shapeHover: 0
+    property real shapeOpen: 0
 
     readonly property bool motionOn: live && animate && shown.animated
 
@@ -102,13 +109,22 @@ BarButton {
     }
 
     onHoveredChanged: {
-        if (hovered && motionOn && !travelAnim.running)
+        if (!hovered || !motionOn)
+            return;
+        if (!isLogo)
+            shapeHoverAnim.start();
+        else if (!travelAnim.running)
             bounceAnim.restart();
     }
 
     onActiveChanged: {
         if (!motionOn)
             return;
+        if (!isLogo) {
+            shapeOpenAnim.to = active ? 1 : 0;
+            shapeOpenAnim.restart();
+            return;
+        }
         bounceAnim.stop();
         lift = 0;
         stretch = 0;
@@ -126,9 +142,13 @@ BarButton {
     }
 
     onMotionOnChanged: {
-        if (motionOn)
-            return;
-        // Back to rest, with the logo whole even if it was still drawing
+        if (!motionOn)
+            rest();
+    }
+    onShownIdChanged: rest()
+
+    // Stops every motion, with the logo whole even if it was still drawing
+    function rest() {
         startDelay.stop();
         startAnim.stop();
         bounceAnim.stop();
@@ -140,6 +160,27 @@ BarButton {
         stretch = 0;
         travel = 0;
         grow = 0;
+        shapeHoverAnim.stop();
+        shapeOpenAnim.stop();
+        shapeHover = 0;
+        shapeOpen = 0;
+    }
+
+    NumberAnimation {
+        id: shapeHoverAnim
+        target: root
+        property: "shapeHover"
+        from: 0
+        to: 1
+        duration: Config.animDuration * 3
+    }
+
+    NumberAnimation {
+        id: shapeOpenAnim
+        target: root
+        property: "shapeOpen"
+        duration: Config.animDurationLong
+        easing.type: Easing.OutBack
     }
 
     NumberAnimation {
@@ -170,7 +211,7 @@ BarButton {
     }
 
     SequentialAnimation {
-        running: root.motionOn && root.active && root.grow === 1
+        running: root.motionOn && root.isLogo && root.active && root.grow === 1
         loops: 2
         onRunningChanged: {
             if (!running)
@@ -303,7 +344,7 @@ BarButton {
     }
 
     Component.onCompleted: {
-        if (!motionOn)
+        if (!motionOn || !isLogo)
             return;
         draw = 0;
         pop = 0;
@@ -322,8 +363,11 @@ BarButton {
         id: content
 
         anchors.centerIn: parent
-        implicitWidth: root.shown.glyph !== "" ? glyph.implicitWidth : logo.implicitWidth
+        implicitWidth: root.isLogo ? logo.implicitWidth : root.shown.glyph !== "" ? glyph.implicitWidth : shape.implicitWidth
         implicitHeight: Config.fontSizeNormal
+
+        // A low bar has buttons smaller than the font
+        readonly property int iconSize: Math.min(Config.fontSizeLarge, Config.barButtonHeight)
 
         // Squeezed while pressed, around the center
         scale: 1 - root.press * 0.15
@@ -332,7 +376,7 @@ BarButton {
             id: logo
             anchors.centerIn: parent
             height: Config.fontSizeNormal
-            visible: root.shown.glyph === ""
+            visible: root.isLogo
             dotLift: root.lift
             dotStretch: root.stretch
             dotScale: (1 + root.grow * (0.25 + root.breath * 0.12)) * root.pop
@@ -347,9 +391,18 @@ BarButton {
             visible: text !== ""
             text: root.shown.glyph
             font.family: Config.font
-            // A low bar has buttons smaller than the font
-            font.pixelSize: Math.min(Config.fontSizeLarge, Config.barButtonHeight)
+            font.pixelSize: content.iconSize
             color: Config.accentColor
+        }
+
+        LauncherShape {
+            id: shape
+            anchors.centerIn: parent
+            height: content.iconSize
+            visible: !root.isLogo && root.shown.glyph === ""
+            shape: root.shownId
+            hover: root.shapeHover
+            open: root.shapeOpen
         }
     }
 }

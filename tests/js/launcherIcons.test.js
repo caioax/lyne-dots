@@ -27,18 +27,25 @@ test("an unknown value is the lyne-dots logo", () => {
         assert.deepEqual(I.resolve(value, ["arch"]), lyne);
 });
 
-test("glyphs stay still, the logo moves", () => {
-    assert.equal(I.resolve("lyne", []).animated, true);
-    for (const value of choices.slice(1))
-        assert.equal(I.resolve(value, ["arch"]).animated, false, value);
+test("only the logo, the grid, the star and the menu move", () => {
+    assert.deepEqual(choices.filter(value => I.resolve(value, ["arch"]).animated), ["lyne", "grid", "star", "menu"]);
 });
 
 test("every choice has its own icon and no id repeats", () => {
     assert.equal(new Set(choices).size, choices.length);
     for (const value of choices)
         assert.equal(I.resolve(value, []).id, value);
-    for (const value of choices.slice(1))
+    for (const value of choices.filter(value => !I.resolve(value, []).animated))
         assert.match(I.resolve(value, []).glyph ?? "", /^\p{Co}$/u, value);
+});
+
+test("LauncherShape draws every icon without a glyph, and Animate describes each one", () => {
+    const read = file => fs.readFileSync(path.join(SHELL, file), "utf8");
+    const drawn = I.generic.filter(g => g.glyph === "").map(g => g.id);
+    const shapes = read("components/LauncherShape.qml").match(/sourceComponent: \(\{([^}]*)\}/)[1];
+    assert.deepEqual([...shapes.matchAll(/"(\w+)": /g)].map(m => m[1]), drawn);
+    const animate = read("modules/settings/pages/BarPage.qml").match(/label: I18n\.tr\("Animate"\)\s+description: \(\{([^}]*)\}/)[1];
+    assert.deepEqual([...animate.matchAll(/"(\w+)": I18n/g)].map(m => m[1]), drawn);
 });
 
 test("a distro picked by hand ignores the detected one", () => {
