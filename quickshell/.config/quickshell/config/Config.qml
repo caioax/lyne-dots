@@ -154,10 +154,11 @@ Singleton {
     // The bell in the bar's right side, opening the notification history
     readonly property bool barShowNotifications: getState("bar.showNotifications", true)
     // Launcher button: style "logo", "pill" or "compact"; icon "lyne" (the
-    // lyne-dots logo) or "distro" (Nerd Font glyph from /etc/os-release)
+    // lyne-dots logo) or "distro" (Nerd Font glyph from /etc/os-release);
+    // services/launcherIcons.js
     readonly property string barLauncherStyle: getState("bar.launcher.style", "logo")
     readonly property string barLauncherIcon: getState("bar.launcher.icon", "lyne")
-    // The dot hops on hover and grows while the launcher is open
+    // The dot hops on hover and grows while the launcher is open (logo only)
     readonly property bool barLauncherAnimate: getState("bar.launcher.animate", true)
     // Right/middle click: "none", "actions", "clipboard", "settings" or "power"
     readonly property string barLauncherRightClick: getState("bar.launcher.rightClick", "actions")

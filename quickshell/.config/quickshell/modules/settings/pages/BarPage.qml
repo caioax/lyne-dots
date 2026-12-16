@@ -5,6 +5,7 @@ import qs.config
 import qs.services
 import "../rows/"
 import "../../../components/"
+import "../../../services/launcherIcons.js" as LauncherIcons
 
 ColumnLayout {
     id: page
@@ -141,6 +142,7 @@ ColumnLayout {
             label: I18n.tr("Animate")
             description: I18n.tr("The dot bounces on hover and rides the line when the launcher opens; the logo draws itself when the shell starts")
             path: "bar.launcher.animate"
+            enabled: LauncherIcons.resolve(Config.barLauncherIcon, []).animated
         }
 
         SelectRow {

@@ -17,3 +17,9 @@ test("package hints: Fedora's where known, Arch's untouched", () => {
     assert.equal(D.packageHint("fedora", "scratchpad", ""), "");
     assert.equal(D.packageHint("arch", "spotify", "spotify (AUR)"), "spotify (AUR)");
 });
+
+test("ids: ID, then ID_LIKE in order, without empty ones", () => {
+    assert.deepEqual(D.ids(D.parseOsRelease('ID="nobara"\nID_LIKE="rhel centos fedora"')), ["nobara", "rhel", "centos", "fedora"]);
+    assert.deepEqual(D.ids(D.parseOsRelease("ID=arch")), ["arch"]);
+    assert.deepEqual(D.ids(D.parseOsRelease("")), []);
+});

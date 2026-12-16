@@ -16,10 +16,14 @@ function parseOsRelease(text) {
     return fields;
 }
 
+// The distro's ID, then the ones it derives from (ID_LIKE), closest first
+function ids(fields) {
+    return [fields.ID ?? ""].concat((fields.ID_LIKE ?? "").split(/\s+/)).filter(id => id !== "");
+}
+
 // "fedora" for Fedora and its relatives (ID or ID_LIKE), else "arch"
 function family(fields) {
-    const ids = [fields.ID ?? ""].concat((fields.ID_LIKE ?? "").split(/\s+/));
-    return ids.includes("fedora") ? "fedora" : "arch";
+    return ids(fields).includes("fedora") ? "fedora" : "arch";
 }
 
 // Package hints of the Specials presets on Fedora, keyed by preset key; an

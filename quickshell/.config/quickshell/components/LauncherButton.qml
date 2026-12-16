@@ -1,17 +1,17 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.config
 import qs.services
+import "../services/launcherIcons.js" as Icons
 
 // Bar button that opens the launcher. Shows the lyne-dots logo (or the
-// distro's Nerd Font glyph) in one of three styles:
+// distro's Nerd Font glyph, launcherIcons.js) in one of three styles:
 //   logo    — no background at rest, a pill the size of the logo on hover
 //   pill    — a soft accent pill that is always there
 //   compact — a round button
-// With `bar.launcher.animate` the logo comes alive (see MOTION). Right and
-// middle click run the configured actions
+// With `bar.launcher.animate` the logo comes alive (see MOTION); a glyph stays
+// still. Right and middle click run the configured actions
 BarButton {
     id: root
 
@@ -22,6 +22,9 @@ BarButton {
     property bool live: true
     // Draws the hover background without the pointer (previews)
     property bool showLit: false
+
+    // { id, glyph, animated }: what `icon` draws
+    readonly property var shown: Icons.resolve(icon, DistroService.ids)
 
     readonly property bool lit: hovered || active || showLit
 
@@ -69,7 +72,7 @@ BarButton {
     }
 
     // --- MOTION ---
-    // Driven as numbers, the logo (or glyph) maps them to its shape:
+    // Driven as numbers, the logo maps them to its shape:
     //   hover  — the dot bounces: squashes, leaps stretched, lands flat, rebounds
     //   open   — the dot rides the whole line as a comet and comes home bigger;
     //            closing rides it back
@@ -84,11 +87,11 @@ BarButton {
     property bool travelReverse: false
     property real grow: 0
     property real breath: 0
-    property real press: animate && pressed ? 1 : 0
+    property real press: motionOn && pressed ? 1 : 0
     property real draw: 1
     property real pop: 1
 
-    readonly property bool motionOn: live && animate
+    readonly property bool motionOn: live && animate && shown.animated
 
     Behavior on press {
         NumberAnimation {
@@ -125,8 +128,14 @@ BarButton {
     onMotionOnChanged: {
         if (motionOn)
             return;
+        // Back to rest, with the logo whole even if it was still drawing
+        startDelay.stop();
+        startAnim.stop();
         bounceAnim.stop();
         travelAnim.stop();
+        growAnim.stop();
+        draw = 1;
+        pop = 1;
         lift = 0;
         stretch = 0;
         travel = 0;
@@ -148,7 +157,7 @@ BarButton {
         property real to: 0
 
         PauseAnimation {
-            duration: root.active && root.icon !== "distro" ? Config.animDurationLong * 2 : 0
+            duration: root.active ? Config.animDurationLong * 2 : 0
         }
         NumberAnimation {
             target: root
@@ -309,69 +318,11 @@ BarButton {
         onTriggered: startAnim.start()
     }
 
-    // --- DISTRO GLYPH ---
-    // Nerd Font glyph for the distro in /etc/os-release (ID, then ID_LIKE),
-    // Tux when it has none
-    readonly property var distroGlyphs: ({
-            "almalinux": "\u{f31d}",
-            "alpine": "\u{f300}",
-            "arch": "\u{f303}",
-            "archcraft": "\u{f345}",
-            "arcolinux": "\u{f346}",
-            "artix": "\u{f31f}",
-            "cachyos": "\u{f385}",
-            "centos": "\u{f304}",
-            "debian": "\u{f306}",
-            "deepin": "\u{f321}",
-            "devuan": "\u{f307}",
-            "elementary": "\u{f309}",
-            "endeavouros": "\u{f322}",
-            "fedora": "\u{f30a}",
-            "garuda": "\u{f337}",
-            "gentoo": "\u{f30d}",
-            "kali": "\u{f327}",
-            "linuxmint": "\u{f30e}",
-            "manjaro": "\u{f312}",
-            "mx": "\u{f33f}",
-            "nixos": "\u{f313}",
-            "nobara": "\u{f380}",
-            "opensuse": "\u{f314}",
-            "opensuse-leap": "\u{f37e}",
-            "opensuse-tumbleweed": "\u{f37d}",
-            "pop": "\u{f32a}",
-            "rhel": "\u{f316}",
-            "rocky": "\u{f32b}",
-            "slackware": "\u{f318}",
-            "solus": "\u{f32d}",
-            "suse": "\u{f314}",
-            "ubuntu": "\u{f31b}",
-            "void": "\u{f32e}",
-            "zorin": "\u{f32f}"
-        })
-    readonly property string tuxGlyph: "\u{f31a}"
-
-    property string distroGlyph: tuxGlyph
-
-    FileView {
-        path: root.icon === "distro" ? "/etc/os-release" : ""
-        onLoaded: {
-            const fields = {};
-            for (const line of text().split("\n")) {
-                const eq = line.indexOf("=");
-                if (eq > 0)
-                    fields[line.slice(0, eq)] = line.slice(eq + 1).replace(/^["']|["']$/g, "");
-            }
-            const ids = [fields.ID ?? ""].concat((fields.ID_LIKE ?? "").split(" "));
-            const id = ids.find(i => root.distroGlyphs[i] !== undefined);
-            root.distroGlyph = id !== undefined ? root.distroGlyphs[id] : root.tuxGlyph;
-        }
-    }
-
     Item {
         id: content
 
         anchors.centerIn: parent
-        implicitWidth: root.icon === "distro" ? glyph.implicitWidth : logo.implicitWidth
+        implicitWidth: root.shown.glyph !== "" ? glyph.implicitWidth : logo.implicitWidth
         implicitHeight: Config.fontSizeNormal
 
         // Squeezed while pressed, around the center
@@ -381,7 +332,7 @@ BarButton {
             id: logo
             anchors.centerIn: parent
             height: Config.fontSizeNormal
-            visible: root.icon !== "distro"
+            visible: root.shown.glyph === ""
             dotLift: root.lift
             dotStretch: root.stretch
             dotScale: (1 + root.grow * (0.25 + root.breath * 0.12)) * root.pop
@@ -390,25 +341,15 @@ BarButton {
             travelReverse: root.travelReverse
         }
 
-        // The glyph can't split into line and dot, so it moves as a whole:
-        // bounces with the same squash & stretch, grows and breathes
         Text {
             id: glyph
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -root.lift * Config.fontSizeNormal
-            visible: root.icon === "distro"
-            text: root.distroGlyph
+            visible: text !== ""
+            text: root.shown.glyph
             font.family: Config.font
-            font.pixelSize: Config.fontSizeLarge
+            // A low bar has buttons smaller than the font
+            font.pixelSize: Math.min(Config.fontSizeLarge, Config.barButtonHeight)
             color: Config.accentColor
-            opacity: root.draw
-            scale: (1 + root.grow * (0.1 + root.breath * 0.06)) * (0.5 + root.pop * 0.5)
-            transform: Scale {
-                origin.x: glyph.width / 2
-                origin.y: glyph.height
-                xScale: 1 - root.stretch * 0.6
-                yScale: 1 + root.stretch
-            }
         }
     }
 }
