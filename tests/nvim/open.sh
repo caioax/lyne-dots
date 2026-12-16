@@ -161,14 +161,16 @@ check "an unknown subcommand fails" 1 "$?"
 
 # --- A tmux started while tmux-continuum restores ---
 # A stand-in restore (named like continuum's, which lyne waits for) brings
-# back the project's Neovim in a window of its session after a while
+# back the project's Neovim in a window of its session after a while. Like
+# the real one it ends with the window open and Neovim still to start (the
+# sleep: a slow shell), so lyne has to wait for that too
 S2="$SB/work/saved"
 mkdir -p "$S2/.git" "$SB/home2/.tmux-continuum/scripts"
 printf 'l%s\n' 1 2 3 4 5 >"$S2/s.txt"
 cat >"$SB/home2/.tmux-continuum/scripts/continuum_restore.sh" <<EOF
 #!/bin/sh
 sleep 2
-tmux new-window -d -t =saved: -c "$S2" "nvim; exec sh"
+tmux new-window -d -t =saved: -c "$S2" "sleep 1; nvim; exec sh"
 EOF
 chmod +x "$SB/home2/.tmux-continuum/scripts/continuum_restore.sh"
 mkdir -p "$SB/home2/.config"
@@ -181,5 +183,18 @@ check "restore: lyne waited and used the restored Neovim" "$S2/s.txt" "$(at "$S2
 check "restore: at the line" 3 "$(at "$S2" 'line(".")')"
 check "restore: no Neovim of its own (the restored window and the first)" 2 "$(T2 list-windows -t =saved -F x | wc -l)"
 check "restore: the first window still holds its shell" sh "$(T2 display -p -t =saved:0 '#{pane_current_command}')"
+
+# The same with a restored window that has no Neovim: lyne starts its own
+tmux -S "$SB/tmt2/tmux-$(id -u)/default" kill-server
+S3="$SB/work/shells"
+mkdir -p "$S3/.git"
+printf 'l%s\n' 1 2 3 >"$S3/s.txt"
+cat >"$SB/home2/.tmux-continuum/scripts/continuum_restore.sh" <<EOF
+#!/bin/sh
+tmux new-window -d -t =shells: -c "$S3" sh
+EOF
+"${ENVS[@]}" HOME="$SB/home2" TMUX_TMPDIR="$SB/tmt2" LYNE_NVIM_RESTORED_WAIT=1 "$LYNE" nvim open "$S3/s.txt" 2
+check "restore without Neovim: lyne opens the file in its own" "$S3/s.txt" "$(at "$S3" 'expand("%:p")')"
+check "restore without Neovim: in a new window" 3 "$(T2 list-windows -t =shells -F x | wc -l)"
 
 exit "$failed"

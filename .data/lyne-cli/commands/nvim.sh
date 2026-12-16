@@ -5,6 +5,8 @@ local cli="$plugin/lua/project_instance/cli.lua"
 local default_apps="$DOTS_DIR/quickshell/.config/quickshell/scripts/default-apps.sh"
 # Seconds to wait for a Neovim to come up, and for tmux-continuum's restore
 local wait_nvim="${LYNE_NVIM_WAIT:-15}" wait_restore="${LYNE_NVIM_RESTORE_WAIT:-20}"
+# Seconds a window the restore brought back has to bring its Neovim up
+local wait_restored="${LYNE_NVIM_RESTORED_WAIT:-5}"
 
 _nvim_usage() {
     echo "Usage: lyne nvim open [--project <folder>] <file> [line [column]]"
@@ -94,6 +96,16 @@ _nvim_wait_restore() {
     done
 }
 
+# The tmux server just started has panes of the project (session SESSION or
+# started in ROOT) besides the one made with it: the restore's
+_nvim_restored_panes() {
+    local session="$1" root="$2" name path count=0
+    while IFS=$'\t' read -r name path; do
+        [[ "$name" == "$session" || "$path" == "$root" || "$path" == "$root"/* ]] && ((++count))
+    done < <(tmux list-panes -a -F "#{session_name}"$'\t'"#{pane_start_path}" 2>/dev/null)
+    ((count > 1))
+}
+
 _nvim_open() {
     local project="" file="" line="" col=""
     while (($#)); do
@@ -140,6 +152,15 @@ _nvim_open() {
         created=1
         _nvim_wait_restore
         IFS=$'\t' read -r _ _ _ alive _ < <(_nvim_cli "${locate[@]}")
+        # The restore ends once its windows are open: a Neovim in one of
+        # them may still be starting
+        if [[ "$alive" != 1 ]] && _nvim_restored_panes "$session" "$root"; then
+            local left=$((wait_restored * 5))
+            while [[ "$alive" != 1 ]] && ((left-- > 0)); do
+                sleep 0.2
+                IFS=$'\t' read -r _ _ _ alive _ < <(_nvim_cli "${locate[@]}")
+            done
+        fi
         if [[ "$alive" == 1 ]]; then
             _nvim_send "$socket" "$file" "$line" "$col" && return 0
         fi
