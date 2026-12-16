@@ -454,42 +454,69 @@ fedora() {
     export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
 }
 
-@test "Fedora: lyne sddm refuses every subcommand but --help, and writes nothing" {
-    fedora
+# A Fedora install's stand-ins: the font pkg.sh downloads, a lyne-sddm repo
+# whose install.sh only logs, the system font dir under the test dir
+fedora_stubs() {
     install_stubs
-    local sub
-    for sub in "" status apply install; do
-        run lyne sddm $sub </dev/null
-        assert_failure
-        assert_line "lyne sddm is Arch only for now: there's no Fedora version of it yet"
-        assert_line --partial "GDM"
-    done
-    run lyne sddm --help
-    assert_success
-    assert_line --partial "Arch only for now"
-    [[ ! -e "$LYNE_SDDM_DIR/theme.conf.user" ]]
-    [[ ! -s "$STUB_LOG" ]]
-    [[ ! -e "$HOME/.cache/lyne/lyne-sddm" ]]
-    # Nor through the lib (the installer's step)
-    run sddm 'sddm_install latest 0'
-    assert_failure
-    [[ ! -s "$STUB_LOG" ]]
+    export FAKE_DOWNLOADS="$BATS_TEST_TMPDIR/downloads" LYNE_SDDM_FONT_DIR="$BATS_TEST_TMPDIR/fonts/lyne-sddm"
+    local font="$BATS_TEST_TMPDIR/font"
+    mkdir -p "$FAKE_DOWNLOADS" "$font" "$BATS_TEST_TMPDIR/fonts"
+    touch "$font/CaskaydiaCoveNerdFont-Regular.ttf" "$font/CaskaydiaCoveNerdFontMono-Regular.ttf"
+    tar -cJf "$FAKE_DOWNLOADS/CascadiaCode.tar.xz" -C "$font" .
+    printf '#!/bin/bash\necho "install.sh $* (in $PWD)" >>"$STUB_LOG"\n' >"$SRC/install.sh"
+    chmod +x "$SRC/install.sh"
+    git -C "$SRC" add install.sh && git -C "$SRC" commit -qm install.sh
 }
 
-@test "Fedora: Settings sees no login screen and syncs nothing; lyne update offers no rebuild" {
+@test "Fedora: install gets the packages and the font, copies the font for the greeter, runs lyne-sddm's install.sh, then syncs" {
+    fedora
+    fedora_stubs
+    src_commit two v0.2.0
+    src_commit three
+    run lyne sddm install </dev/null
+    assert_success
+    assert_output --partial "Login screen installed and synced"
+    run cat "$STUB_LOG"
+    assert_line "sudo dnf install -y sddm sddm-x11 qt6-qtdeclarative"
+    refute_line --partial makepkg
+    refute_line --partial pacman
+    # The family the theme asks for, not the Mono one
+    assert [ -f "$LYNE_SDDM_FONT_DIR/CaskaydiaCoveNerdFont-Regular.ttf" ]
+    refute [ -e "$LYNE_SDDM_FONT_DIR/CaskaydiaCoveNerdFontMono-Regular.ttf" ]
+    assert_line "sudo fc-cache -f $LYNE_SDDM_FONT_DIR"
+    # Stable: the release, not main
+    local build="$HOME/.cache/lyne/lyne-sddm"
+    assert_line "install.sh  (in $build)"
+    assert [ -f "$build/two" ]
+    refute [ -e "$build/three" ]
+    run sddm sddm_mode
+    assert_output synced
+    # Again: the clone moves to main on the latest channel
+    run sddm 'sddm_install latest 0'
+    assert_success
+    assert [ -f "$build/three" ]
+}
+
+@test "Fedora: a failing dnf stops before lyne-sddm's install.sh" {
+    fedora
+    fedora_stubs
+    FAKE_DNF_FAIL=install run sddm 'sddm_install stable 0'
+    assert_failure
+    run cat "$STUB_LOG"
+    refute_line --partial "install.sh"
+}
+
+@test "Fedora: Settings syncs the login screen; lyne update offers no rebuild (no package)" {
     fedora
     local script="$REPO/quickshell/.config/quickshell/scripts/sddm.sh"
     run "$script" state
-    assert_output absent
-    run "$script" layouts
-    assert_output ""
+    assert_output ok
     run "$script" apply
-    assert_failure
-    [[ ! -e "$LYNE_SDDM_DIR/theme.conf.user" ]]
-    # Even with a lyne-sddm-git in the package database
+    assert_success
+    run conf
+    assert_line "accent=#7aa2f7"
     install_stubs
     src_commit two
-    installed HEAD~1
     run sddm 'sddm_offer_update latest 1; echo "state=$SDDM_UPD_STATE version=$SDDM_UPD_VERSION"'
     assert_success
     assert_output "state=none version="

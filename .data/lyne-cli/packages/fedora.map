@@ -151,3 +151,5 @@ libarchive                   fedora  bsdtar
 zapzap                       flathub:zapzap  com.rtosta.zapzap
 adw-gtk3                     fedora  adw-gtk3-theme
 v4l-utils                    fedora  v4l-utils
+# lyne sddm install: SDDM with its X11 greeter (Fedora's default for it)
+sddm                         fedora  sddm sddm-x11
