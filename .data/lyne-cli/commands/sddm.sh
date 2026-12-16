@@ -13,8 +13,7 @@ case "$subcmd" in
         echo "to $SDDM_DIR (the greeter can't read your home), which lyne-sddm creates,"
         echo "with the layout chosen in Settings > Theme > Login screen. The shell syncs"
         echo "on every change; it shows on the next login. With the sync off there, what"
-        echo "lyne-sddm --preset/--layout/... wrote is left alone. Arch only for now"
-        echo "(lyne-sddm is built with makepkg): on Fedora it says so and stops."
+        echo "lyne-sddm --preset/--layout/... wrote is left alone."
         echo ""
         echo "Subcommands:"
         echo "  status   Whether the theme is installed, selected and synced (default)"
@@ -23,12 +22,12 @@ case "$subcmd" in
         echo "  install  Build and install the lyne-sddm theme (makepkg, asks for sudo),"
         echo "           select it and sync; again later to update it. The update"
         echo "           channel picks the version: stable = its newest release, latest"
-        echo "           = its main branch (lyne update offers new ones)"
+        echo "           = its main branch (lyne update offers new ones). On Fedora:"
+        echo "           dnf, the font for the greeter, then lyne-sddm's install.sh;"
+        echo "           lyne sddm install again updates it"
         return 0
         ;;
 esac
-
-lyne_arch_only "lyne sddm" "$SDDM_FEDORA_HINT" || return 1
 
 case "$subcmd" in
     status)

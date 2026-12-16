@@ -356,21 +356,16 @@ fedora() {
     export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
 }
 
-@test "Fedora: no NVIDIA driver step nor lyne-sddm, whatever the answers; variables by default only with the driver loaded" {
+@test "Fedora: no NVIDIA driver step, whatever the answers; variables by default only with the driver loaded" {
     fedora
     hybrid
-    sddm_repo
-    ln -s /nonexistent/systemd/sddm.service "$LYNE_DM_LINK"
-    answers "categories=core" "reboot=no" "sddm=yes" "nvidia=driver+multilib"
+    answers "categories=core" "reboot=no" "nvidia=driver+multilib"
     run install --answers "$ANSWERS"
     assert_success
     refute_line --partial "NVIDIA driver"
-    refute_line --partial "Login screen"
     run log
     assert_line "answer nvidia=none"
-    assert_line "answer sddm=no"
     refute_line --partial "nvidia-open-dkms"
-    refute_line --partial "makepkg"
     refute_line --partial "multilib"
     # Not answered: the variables when NVIDIA's driver runs the GPU
     rm -f "$DRY"/.cache/lyne/install-*.log
@@ -385,6 +380,24 @@ fedora() {
     run install --answers "$ANSWERS"
     run log
     assert_line "answer nvidia=none"
+}
+
+@test "Fedora with SDDM: lyne-sddm through dnf and its install.sh, no makepkg" {
+    fedora
+    sddm_repo
+    ln -s /nonexistent/systemd/sddm.service "$LYNE_DM_LINK"
+    answers "categories=core" "reboot=no"
+    run install --answers "$ANSWERS"
+    assert_success
+    assert_line "[ok] Login screen (lyne-sddm)"
+    run log
+    assert_line "review Login screen: lyne-sddm, its install.sh"
+    assert_line --partial "dnf install -y sddm sddm-x11"
+    assert_line --partial "would copy CaskaydiaCoveNerdFont-*.ttf"
+    assert_line --partial "git clone -q --depth 1 --branch v0.2.0"
+    assert_line --regexp '^\[dry-run\] .*/lyne-sddm/install\.sh ?$'
+    refute_line --partial "makepkg"
+    refute_line --partial "pacman"
 }
 
 @test "Fedora: --packages nvidia refuses and says where the driver comes from" {
