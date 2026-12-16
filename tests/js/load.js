@@ -23,6 +23,7 @@ function load(relative) {
 }
 
 module.exports = {
+    SHELL,
     load,
     fixture: name => fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8")
 };

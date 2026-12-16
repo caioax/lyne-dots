@@ -121,21 +121,10 @@ ColumnLayout {
             }
         }
 
-        SelectRow {
+        LauncherIconPicker {
             label: I18n.tr("Icon")
-            description: I18n.tr("The lyne-dots logo, or your distro's logo from the Nerd Font")
+            description: I18n.tr("The lyne-dots logo, a distro's logo (Auto finds yours) or a generic icon")
             path: "bar.launcher.icon"
-            options: [
-                {
-                    label: "lyne-dots",
-                    value: "lyne"
-                },
-                {
-                    label: I18n.tr("Distro"),
-                    icon: "\u{f31a}",
-                    value: "distro"
-                }
-            ]
         }
 
         ToggleRow {

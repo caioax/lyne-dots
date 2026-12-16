@@ -5,8 +5,8 @@ import qs.config
 import qs.services
 import "../services/launcherIcons.js" as Icons
 
-// Bar button that opens the launcher. Shows the lyne-dots logo (or the
-// distro's Nerd Font glyph, launcherIcons.js) in one of three styles:
+// Bar button that opens the launcher. Shows the lyne-dots logo (or a Nerd
+// Font glyph, launcherIcons.js) in one of three styles:
 //   logo    — no background at rest, a pill the size of the logo on hover
 //   pill    — a soft accent pill that is always there
 //   compact — a round button

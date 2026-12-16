@@ -270,7 +270,7 @@ Singleton {
         scrollToItemRequested(item);
     }
 
-    readonly property var rowTypes: ["SettingRow", "ToggleRow", "SliderRow", "StepperRow", "SelectRow", "TextFieldRow", "InfoRow", "TemplatePicker", "ColorEditRow", "NavKeysPicker", "BarTemplatePicker", "TilingPicker", "LanguageRow"]
+    readonly property var rowTypes: ["SettingRow", "ToggleRow", "SliderRow", "StepperRow", "SelectRow", "TextFieldRow", "InfoRow", "TemplatePicker", "ColorEditRow", "NavKeysPicker", "BarTemplatePicker", "TilingPicker", "LanguageRow", "LauncherIconPicker"]
     // Groups: SettingsGroup and the shared ones built on it
     readonly property var groupTypes: ["SettingsGroup", "AppDefaultsGroup"]
     readonly property string pagesDir: Qt.resolvedUrl("../modules/settings/pages/").toString().replace("file://", "")

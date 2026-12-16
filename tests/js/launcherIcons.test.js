@@ -1,9 +1,14 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { load } = require("./load");
+const { load, SHELL } = require("./load");
 
 const I = load("services/launcherIcons.js");
 const D = load("services/distro.js");
+
+// Everything Settings offers, the logo first
+const choices = ["lyne", "distro", ...I.distros.map(d => d.id), ...I.generic.map(g => g.id)];
 
 const detect = osRelease => I.resolve("distro", D.ids(D.parseOsRelease(osRelease))).glyph;
 
@@ -24,7 +29,26 @@ test("an unknown value is the lyne-dots logo", () => {
 
 test("glyphs stay still, the logo moves", () => {
     assert.equal(I.resolve("lyne", []).animated, true);
-    assert.equal(I.resolve("distro", ["arch"]).animated, false);
+    for (const value of choices.slice(1))
+        assert.equal(I.resolve(value, ["arch"]).animated, false, value);
+});
+
+test("every choice has its own icon and no id repeats", () => {
+    assert.equal(new Set(choices).size, choices.length);
+    for (const value of choices)
+        assert.equal(I.resolve(value, []).id, value);
+    for (const value of choices.slice(1))
+        assert.match(I.resolve(value, []).glyph ?? "", /^\p{Co}$/u, value);
+});
+
+test("a distro picked by hand ignores the detected one", () => {
+    assert.equal(I.resolve("fedora", ["arch"]).glyph, I.distroGlyphs.fedora);
+});
+
+test("the picker names every generic icon", () => {
+    const qml = fs.readFileSync(path.join(SHELL, "modules/settings/pages/LauncherIconPicker.qml"), "utf8");
+    const names = qml.match(/genericNames: \(\{([^}]*)\}/)[1];
+    assert.deepEqual([...names.matchAll(/"([^"]+)": /g)].map(m => m[1]), I.generic.map(g => g.id));
 });
 
 test("each distro has a single Nerd Font character", () => {
