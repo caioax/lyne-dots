@@ -151,6 +151,17 @@ hibernation) and rebuilds the initramfs. `lyne nvidia` shows the state and
 what's off; `lyne nvidia install` (or `./install.sh --packages nvidia`)
 installs or fixes the driver on an existing system.
 
+On Fedora it follows RPM Fusion's howto instead: it enables RPM Fusion free
+and nonfree, installs `akmod-nvidia` (`akmod-nvidia-580xx` for Maxwell to
+Volta), `xorg-x11-drv-nvidia-cuda`, `libva-nvidia-driver` and, for 32-bit, the
+`.i686` libraries, then waits for akmods to build the module for the newest
+kernel (a reboot before that leaves nouveau). The packages block nouveau and
+rebuild the initramfs themselves. With Secure Boot on, it enrolls the akmods
+key: MOK Manager asks for the password `lyne-dots` at the next boot (a
+one-time confirmation at the keyboard, not a secret). Flatpak apps get the
+`org.freedesktop.Platform.GL.nvidia-*` extension of the installed driver, and
+hybrid machines a `~/.local/bin/prime-run`. Fedora Atomic is left alone.
+
 ### Dry run
 
 ```bash

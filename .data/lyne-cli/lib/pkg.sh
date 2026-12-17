@@ -176,7 +176,8 @@ lyne_pkg_hint() {
     [[ -z "$out" ]] || echo "$out"
 }
 
-# Repos lyne may enable on Fedora by itself (never RPM Fusion nonfree)
+# Repos lyne may enable on Fedora by itself for a package (RPM Fusion
+# nonfree only through lyne nvidia install, which shows it in its plan)
 _lyne_pkg_repo_enabled() {
     dnf -q repolist --enabled 2>/dev/null | awk '{print $1}' | grep -qx -- "$1"
 }
