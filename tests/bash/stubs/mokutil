@@ -1,0 +1,11 @@
+#!/bin/bash
+# Test stand-in for mokutil: --list-new prints $FAKE_MOK_NEW (the keys waiting for MOK Manager), which
+# --import adds to; --test-key answers "not enrolled", --generate-hash a hash
+echo "mokutil $*" >>"${STUB_LOG:-/dev/null}"
+case "${1:-}" in
+--list-new) cat "${FAKE_MOK_NEW:-/dev/null}" 2>/dev/null ;;
+--import) [[ -n "${FAKE_MOK_NEW:-}" ]] && echo "Issuer: CN=test, emailAddress=akmods@test" >>"$FAKE_MOK_NEW" ;;
+--test-key) echo "$2 is not enrolled" ;;
+--generate-hash=*) echo '$6$fake$hash' ;;
+esac
+exit 0
