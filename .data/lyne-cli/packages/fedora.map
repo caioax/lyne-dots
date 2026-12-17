@@ -17,7 +17,7 @@
 #   skip                    not needed on Fedora
 #
 # lyne enables the COPR, RPM Fusion free and Flathub by itself when a package
-# needs them (never RPM Fusion nonfree). Every name in .install/packages/*.sh
+# needs them (RPM Fusion nonfree only for the NVIDIA driver, in lib/nvidia.sh). Every name in .install/packages/*.sh
 # needs a line here (the tests check it): `none` is enough when there's no
 # Fedora package yet. Names checked on Fedora 45 by saifymatteo (2026-12-12).
 
