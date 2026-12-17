@@ -28,6 +28,11 @@ lyne_setup() {
     # The lyne CLI would otherwise follow its own path to the real repo
     export LYNE_DOTS="$DOTS_DIR"
 
+    # Arch unless a test says otherwise: not the os-release of the machine
+    # running the tests (a Fedora one would turn every Arch test into Fedora)
+    printf 'ID=arch\n' >"$BATS_TEST_TMPDIR/os-release-arch"
+    export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release-arch"
+
     export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
     export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"
     export FAKE_PKGS="$BATS_TEST_TMPDIR/pkgs"
