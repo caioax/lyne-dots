@@ -1,12 +1,20 @@
 #!/bin/bash
 # Test stand-in for rpm over $FAKE_PKGS ("name version" lines): -q answers
-# whether each package is installed, -E %fedora the release ($FAKE_FEDORA)
+# whether each package is installed (--qf FORMAT: its %{VERSION} and
+# %{RELEASE}), -E %fedora the release ($FAKE_FEDORA)
 echo "rpm $*" >>"${STUB_LOG:-/dev/null}"
 [[ "$1" == -E ]] && { echo "${FAKE_FEDORA:-45}"; exit 0; }
 [[ "$1" == -q ]] || exit 0
 shift
+# --qf: %{VERSION} and %{RELEASE} from the "version-release" of each one
+qf=""
+[[ "${1:-}" == --qf ]] && { qf="$2"; shift 2; }
 status=0
 for n in "$@"; do
-    grep -q "^$n " "${FAKE_PKGS:?FAKE_PKGS not set}" || { echo "package $n is not installed"; status=1; }
+    line="$(grep -m1 "^$n " "${FAKE_PKGS:?FAKE_PKGS not set}")" || { echo "package $n is not installed"; status=1; continue; }
+    if [[ -n "$qf" ]]; then
+        vr="${line#* }" out="${qf//%\{VERSION\}/${vr%-*}}"
+        printf '%s' "${out//%\{RELEASE\}/${vr##*-}}"
+    fi
 done
 exit $status

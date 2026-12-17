@@ -629,7 +629,7 @@
     "%1 sets AQ_DRM_DEVICES too: remove that line so the order here applies": "%1 também define AQ_DRM_DEVICES: remova essa linha para a ordem daqui valer",
     "NVIDIA driver": "Driver NVIDIA",
     "Driver": "Driver",
-    "lyne sets it up on Arch only. On Fedora, install it from RPM Fusion (akmod-nvidia)": "O lyne o configura só no Arch. No Fedora, instale-o pelo RPM Fusion (akmod-nvidia)",
+    "Fedora Atomic: lyne doesn't layer the driver. Use your image's NVIDIA variant": "Fedora Atomic: o lyne não instala o driver na imagem. Use a variante NVIDIA da sua imagem",
     "Not installed: %1": "Não instalado: %1",
     "loaded %1": "carregado %1",
     "not loaded (reboot)": "não carregado (reinicie)",

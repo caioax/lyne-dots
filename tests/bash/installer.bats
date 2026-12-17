@@ -356,30 +356,38 @@ fedora() {
     export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
 }
 
-@test "Fedora: no NVIDIA driver step, whatever the answers; variables by default only with the driver loaded" {
+@test "Fedora: the NVIDIA driver from RPM Fusion nonfree; the variables alone on Atomic" {
     fedora
     hybrid
     answers "categories=core" "reboot=no" "nvidia=driver+multilib"
     run install --answers "$ANSWERS"
     assert_success
-    refute_line --partial "NVIDIA driver"
+    assert_line "[ok] NVIDIA driver"
     run log
-    assert_line "answer nvidia=none"
+    assert_line "answer nvidia=driver+multilib"
+    assert_line --partial "[dry-run] sudo dnf install -y https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-"
+    assert_line "[dry-run] sudo dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver xorg-x11-drv-nvidia-libs.i686 vulkan-loader.i686"
     refute_line --partial "nvidia-open-dkms"
-    refute_line --partial "multilib"
-    # Not answered: the variables when NVIDIA's driver runs the GPU
+    refute_line --partial "mkinitcpio"
+    refute_line --partial "pacman.conf"
+    # Not answered: the driver, as on Arch
     rm -f "$DRY"/.cache/lyne/install-*.log
     answers "categories=core" "reboot=no"
     run install --answers "$ANSWERS"
     assert_success
     run log
-    assert_line "answer nvidia=env"
-    rm -rf "$SYS"
-    fx_gpu "$SYS" 0000:01:00.0 10de:1f9d driver=nouveau card=card0 outputs="DP-1:connected"
+    assert_line "answer nvidia=driver"
+    # Fedora Atomic: no driver step; the variables when NVIDIA's driver runs
+    export LYNE_OSTREE_BOOTED="$BATS_TEST_TMPDIR/ostree-booted"
+    : >"$LYNE_OSTREE_BOOTED"
     rm -f "$DRY"/.cache/lyne/install-*.log
+    answers "categories=core" "reboot=no" "nvidia=driver"
     run install --answers "$ANSWERS"
+    assert_success
+    refute_line --partial "NVIDIA driver"
     run log
     assert_line "answer nvidia=none"
+    refute_line --partial "akmod-nvidia"
 }
 
 @test "Fedora with SDDM: lyne-sddm through dnf and its install.sh, no makepkg" {
@@ -400,13 +408,13 @@ fedora() {
     refute_line --partial "pacman"
 }
 
-@test "Fedora: --packages nvidia refuses and says where the driver comes from" {
+@test "Fedora: --packages nvidia installs the driver like lyne nvidia install" {
     fedora
     hybrid
     run install --packages nvidia
-    assert_failure
-    assert_output --partial "lyne sets up the NVIDIA driver on Arch only"
-    assert_output --partial "akmod-nvidia"
+    assert_success
+    assert_output --partial "[>>] Plan: Enable RPM Fusion free and nonfree"
+    assert_output --partial "[dry-run] sudo dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver"
     refute_output --partial "nvidia-open-dkms"
 }
 
