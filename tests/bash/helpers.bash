@@ -17,6 +17,9 @@ LIB="${LYNE_TEST_LIB:-$REPO/.data/lyne-cli/lib}"
 FIXTURES="$BATS_TEST_DIRNAME/fixtures"
 
 lyne_setup() {
+    # Not the user's ~/.local/bin: a prime-run that lyne nvidia install left
+    # there turns off the plan's prime-run step
+    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.local/bin" | paste -sd: -)
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME"
     # Set in the user's session: with a fake HOME they'd still point at the
