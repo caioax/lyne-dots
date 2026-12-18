@@ -1,0 +1,12 @@
+#!/bin/bash
+# Test stand-in for akmods: --kernels K builds the NVIDIA module into
+# $LYNE_MODULES_DIR/K, unless $FAKE_AKMODS_FAIL is set
+echo "akmods $*" >>"${STUB_LOG:-/dev/null}"
+[[ -n "${FAKE_AKMODS_FAIL:-}" ]] && exit 1
+kernel=""
+while (($#)); do
+    [[ "$1" == --kernels ]] && { kernel="$2"; shift; }
+    shift
+done
+[[ -n "$kernel" && -n "${LYNE_MODULES_DIR:-}" ]] || exit 0
+mkdir -p "$LYNE_MODULES_DIR/$kernel/extra/nvidia" && : >"$LYNE_MODULES_DIR/$kernel/extra/nvidia/nvidia.ko.xz"

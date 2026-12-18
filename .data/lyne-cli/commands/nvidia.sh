@@ -10,11 +10,14 @@ case "$subcmd" in
     -h|--help)
         echo "Usage: lyne nvidia [status|install]"
         echo ""
-        echo "The driver that supports the NVIDIA GPU found (nvidia-open for Turing and"
-        echo "newer, nvidia-580xx from the AUR for Maxwell to Volta, nouveau for older"
-        echo "cards), the headers of every kernel, and an initramfs drop-in"
-        echo "(/etc/mkinitcpio.conf.d/lyne-nvidia.conf) without the kms hook."
-        echo "Arch only for now: on Fedora it says where the driver comes from and stops."
+        echo "The driver that supports the NVIDIA GPU found, and what it needs."
+        echo "  Arch    nvidia-open for Turing and newer, nvidia-580xx from the AUR for"
+        echo "          Maxwell to Volta, the headers of every kernel, and an initramfs"
+        echo "          drop-in (/etc/mkinitcpio.conf.d/lyne-nvidia.conf) without the kms hook"
+        echo "  Fedora  akmod-nvidia (or -580xx) from RPM Fusion nonfree, built by akmods"
+        echo "          before the reboot; with Secure Boot, the akmods key for MOK Manager;"
+        echo "          the Flatpak graphics extension; prime-run on hybrid machines"
+        echo "Older cards stay on nouveau."
         echo ""
         echo "Subcommands:"
         echo "  status    GPU, driver, kernels and what's off (default)"
@@ -22,10 +25,6 @@ case "$subcmd" in
         return 0
         ;;
 esac
-
-lyne_arch_only "lyne nvidia" "$NV_FEDORA_HINT." \
-    "The NVIDIA variables for Hyprland: copy $DOTS_DIR/.data/hyprland/templates/extra_environment_nvidia.lua" \
-    "to ~/.config/hypr/local/extra_environment.lua" || return 1
 
 case "$subcmd" in
     status)
@@ -37,7 +36,7 @@ case "$subcmd" in
         gpu_detect
         nvidia_plan 0
         case "$NV_ACTION" in
-            none|unsupported)
+            none|unsupported|atomic)
                 nvidia_plan_lines
                 return 0
                 ;;
@@ -45,7 +44,11 @@ case "$subcmd" in
 
         local answer
         if ! nv_multilib_on; then
-            read -rp "Enable multilib for the 32-bit driver (Steam, Wine)? It edits /etc/pacman.conf and runs pacman -Syu [y/N] " answer
+            if [[ "$(lyne_distro)" == fedora ]]; then
+                read -rp "Add the 32-bit driver (Steam, Wine)? [y/N] " answer
+            else
+                read -rp "Enable multilib for the 32-bit driver (Steam, Wine)? It edits /etc/pacman.conf and runs pacman -Syu [y/N] " answer
+            fi
             [[ "$answer" =~ ^[Yy]$ ]] && nvidia_plan 1
         fi
 
@@ -67,6 +70,13 @@ case "$subcmd" in
 
         sudo -v || return 1
         nvidia_apply || return 1
+        local steps
+        steps="$(nvidia_reboot_steps)"
+        if [[ -n "$steps" ]]; then
+            echo ""
+            echo "Next:"
+            echo "  ${steps//$'\n'/$'\n'  }"
+        fi
         if gpu_hybrid_laptop; then
             echo ""
             echo "Hybrid laptop: Hyprland sets the NVIDIA variables itself, only when"

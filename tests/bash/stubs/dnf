@@ -3,7 +3,8 @@
 # "@id"): install adds the packages, group list --installed lists the groups.
 # Enabled repos are the lines of $FAKE_REPOS: copr enable O/P adds
 # copr:copr.fedorainfracloud.org:O:P, installing RPM Fusion free's release
-# rpm adds rpmfusion-free.
+# rpm adds rpmfusion-free (nonfree's, rpmfusion-nonfree). do --action=remove
+# A --action=install B swaps them.
 # $FAKE_DNF_FAIL: a subcommand (install, copr) that fails
 # $FAKE_LINKS ("package link target" lines): installing that package makes
 # the link, a command that appears on PATH
@@ -20,12 +21,28 @@ install)
     for n in "${args[@]:1}"; do
         if [[ "$n" == *rpmfusion-free-release* ]]; then
             echo rpmfusion-free >>"$repos"
+        elif [[ "$n" == *rpmfusion-nonfree-release* ]]; then
+            echo rpmfusion-nonfree >>"$repos"
         else
             grep -q "^$n " "$FAKE_PKGS" || echo "$n 1.0-1" >>"$FAKE_PKGS"
             while read -r pkg link target; do
                 [[ "$pkg" == "$n" ]] && ln -sf "$target" "$link"
             done < <(cat "${FAKE_LINKS:-/dev/null}" 2>/dev/null)
         fi
+    done
+    ;;
+do)
+    # do --action=remove A... --action=install B...
+    action=""
+    for a in "${@:2}"; do
+        case "$a" in
+        --action=*) action="${a#--action=}" ;;
+        -*) ;;
+        *)
+            [[ "$action" == remove ]] && sed -i "/^$a /d" "$FAKE_PKGS"
+            [[ "$action" == install ]] && { grep -q "^$a " "$FAKE_PKGS" || echo "$a 1.0-1" >>"$FAKE_PKGS"; }
+            ;;
+        esac
     done
     ;;
 repolist)

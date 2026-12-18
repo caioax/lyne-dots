@@ -631,7 +631,22 @@ _nvidia_driver_bound() {
 
 # The package that installs the driver for this GPU
 _nvidia_driver_pkg() {
-    [[ "$NV_FAMILY" == open ]] && echo nvidia-open-dkms || echo "nvidia-580xx-dkms (AUR)"
+    if is_fedora; then
+        [[ "$NV_FAMILY" == open ]] && echo "akmod-nvidia (RPM Fusion)" || echo "akmod-nvidia-580xx (RPM Fusion)"
+    else
+        [[ "$NV_FAMILY" == open ]] && echo nvidia-open-dkms || echo "nvidia-580xx-dkms (AUR)"
+    fi
+}
+
+# What comes with the driver, for the summary
+_nvidia_driver_extras() {
+    if is_fedora; then
+        local extras="built by akmods"
+        ((NV_MOK)) && extras+=", Secure Boot key for MOK Manager"
+        echo "$extras"
+    else
+        echo "kernel headers, initramfs drop-in"
+    fi
 }
 
 q_graphics() {
@@ -648,20 +663,26 @@ q_graphics() {
         esac
         _GRAPHICS_ASK="NVIDIA driver and environment variables for Hyprland and UWSM?"
         options+=("driver|Driver + environment|$driver|1")
-        nv_multilib_on || options+=("driver+multilib|Driver + 32-bit|also enables multilib (Steam, Wine)")
+        if ! nv_multilib_on; then
+            if is_fedora; then
+                options+=("driver+multilib|Driver + 32-bit|also the i686 libraries (Steam, Wine)")
+            else
+                options+=("driver+multilib|Driver + 32-bit|also enables multilib (Steam, Wine)")
+            fi
+        fi
         options+=("env|Environment only|the driver is set up another way" "none|Nothing|")
         ;;
     unsupported)
         _GRAPHICS_ASK="NVIDIA environment variables for Hyprland and UWSM?"
         options+=("none|No|nouveau drives this GPU|1" "env|Yes|only with a driver you set up yourself")
         ;;
-    arch-only)
-        # Fedora: the driver comes from RPM Fusion, lyne only sets the variables
+    atomic)
+        # Fedora Atomic: the driver comes with the image, lyne only sets the variables
         _GRAPHICS_ASK="NVIDIA environment variables for Hyprland and UWSM?"
         if _nvidia_driver_bound; then
             options+=("env|Yes|the NVIDIA driver is loaded|1" "none|No|")
         else
-            options+=("none|No|install the driver from RPM Fusion first (akmod-nvidia)|1" "env|Yes|only once the NVIDIA driver is set up")
+            options+=("none|No|use your image's NVIDIA variant first|1" "env|Yes|only once the NVIDIA driver is set up")
         fi
         ;;
     *)
@@ -744,10 +765,12 @@ review_rows() {
     rows+=("Graphics|$(gpu_summary)")
     case "${ANSWERS[nvidia]}" in
     driver*)
-        local driver="$(_nvidia_driver_pkg), kernel headers, initramfs drop-in"
+        local driver="$(_nvidia_driver_pkg), $(_nvidia_driver_extras)"
         [[ "$NV_ACTION" == replace ]] && driver="replaces $NV_CURRENT with $driver"
-        [[ "$NV_ACTION" == ok ]] && driver="check $NV_CURRENT (headers, initramfs drop-in)"
-        [[ "${ANSWERS[nvidia]}" == driver+multilib ]] && driver+=", multilib"
+        [[ "$NV_ACTION" == ok ]] && driver="check $NV_CURRENT ($(_nvidia_driver_extras))"
+        if [[ "${ANSWERS[nvidia]}" == driver+multilib ]]; then
+            is_fedora && driver+=", 32-bit" || driver+=", multilib"
+        fi
         rows+=("NVIDIA|$driver; environment")
         ;;
     env) rows+=("NVIDIA|environment variables only") ;;
@@ -797,7 +820,7 @@ answer_defaults() {
         else
             case "$NV_ACTION" in
             install | replace | ok) ANSWERS[nvidia]=driver ;;
-            arch-only)
+            atomic)
                 ANSWERS[nvidia]=none
                 _nvidia_driver_bound && ANSWERS[nvidia]="env"
                 ;;
@@ -912,7 +935,15 @@ show_summary() {
     if [[ "$LYNE_NVIDIA_ENV" == yes ]]; then
         echo ""
         echo -e "${C_WARN}NVIDIA:${C_RESET}"
-        [[ "${ANSWERS[nvidia]}" == driver* ]] && echo "  - After the reboot, check the driver with: lyne nvidia"
+        if [[ "${ANSWERS[nvidia]}" == driver* ]]; then
+            local steps
+            steps="$(nvidia_reboot_steps)"
+            if [[ -n "$steps" ]]; then
+                while IFS= read -r line; do echo "  $line"; done <<<"$steps"
+            else
+                echo "  - After the reboot, check the driver with: lyne nvidia"
+            fi
+        fi
         echo "  - Review ~/.config/hypr/local/extra_environment.lua"
     fi
 
