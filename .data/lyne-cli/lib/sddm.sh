@@ -250,7 +250,7 @@ sddm_apply() {
     fi
 
     # Face login: the lock's face unlock is on and SDDM's PAM asks Howdy
-    # (Settings' setup-howdy-sddm.py); else the pill would only fail
+    # (set up by hand, see lyne-sddm's README); else the pill would only fail
     local howdy=""
     if [[ "$(_sddm_option howdy .lock.howdy)" == true && "$(howdy_state sddm)" == ready ]]; then
         howdy=true
