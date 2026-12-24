@@ -9,7 +9,9 @@ import "../../components/"
 // Power menu: dims and blurs every monitor and shows the menu (in the
 // power.style template) on the primary monitor (Settings › Monitors), else
 // the one that was focused. Clicking the backdrop closes it, or cancels a
-// countdown
+// countdown. Every monitor takes the keys: Hyprland gives an exclusive layer
+// the keyboard only on the monitor under the cursor, which need not be the
+// one with the menu
 Scope {
     id: root
 
@@ -96,7 +98,7 @@ Scope {
             WlrLayershell.namespace: "qs_powerOverlay"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: hasMenu ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             // Backdrop: lighter behind the strip, darkest for the farewell screen
             Rectangle {
@@ -126,7 +128,7 @@ Scope {
                 id: keys
 
                 anchors.fill: parent
-                focus: window.hasMenu
+                focus: true
                 Keys.onPressed: event => root.handleKey(event)
             }
 
@@ -163,7 +165,7 @@ Scope {
 
             // Keyboard focus lands a moment after the layer maps
             Timer {
-                running: window.hasMenu
+                running: true
                 interval: 50
                 onTriggered: keys.forceActiveFocus()
             }
