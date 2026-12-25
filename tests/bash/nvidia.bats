@@ -187,39 +187,211 @@ fedora() {
     export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
 }
 
-@test "Fedora: Arch only, the plan stops at the GPU and apply runs nothing" {
+# A Fedora machine: two kernels (the newest without the driver built),
+# RPM Fusion free on, nouveau blocked, no Secure Boot
+fedora_box() {
     fedora
-    laptop
-    run nv "$plan; nvidia_plan_lines"
-    assert_line --partial "action=arch-only family=open current="
-    assert_line "repo="
-    assert_line "lyne sets up the NVIDIA driver on Arch only. On Fedora, install the driver from RPM Fusion: akmod-nvidia (rpmfusion.org/Howto/NVIDIA)."
-    run nv 'nvidia_apply' 1
-    assert_failure
-    assert_output --partial "akmod-nvidia"
-    [[ ! -s "$STUB_LOG" ]]
-    [[ ! -e "$LYNE_MKINITCPIO_DIR" ]]
-    grep -q '^#\[multilib\]' "$LYNE_PACMAN_CONF"
+    rm -rf "$LYNE_MODULES_DIR"
+    mkdir -p "$LYNE_MODULES_DIR/7.3.3-300.fc45.x86_64/extra/nvidia" "$LYNE_MODULES_DIR/7.3.4-300.fc45.x86_64"
+    : >"$LYNE_MODULES_DIR/7.3.3-300.fc45.x86_64/vmlinuz"
+    : >"$LYNE_MODULES_DIR/7.3.4-300.fc45.x86_64/vmlinuz"
+    : >"$LYNE_MODULES_DIR/7.3.3-300.fc45.x86_64/extra/nvidia/nvidia.ko.xz"
+    echo rpmfusion-free >"$FAKE_REPOS"
+    export LYNE_PROC_CMDLINE="$BATS_TEST_TMPDIR/cmdline" LYNE_OSTREE_BOOTED="$BATS_TEST_TMPDIR/ostree-booted"
+    export LYNE_AKMODS_KEY="$BATS_TEST_TMPDIR/public_key.der" FAKE_MOK_NEW="$BATS_TEST_TMPDIR/mok-new"
+    echo "BOOT_IMAGE=/vmlinuz root=UUID=x rd.driver.blacklist=nouveau,nova_core modprobe.blacklist=nouveau,nova_core" >"$LYNE_PROC_CMDLINE"
 }
 
-@test "Fedora: lyne nvidia refuses every subcommand but --help; Settings gets only arch-only" {
-    fedora
+fplan='echo "action=$NV_ACTION family=$NV_FAMILY current=$NV_CURRENT"; echo "remove=${NV_REMOVE[*]}"; echo "repo=${NV_REPO[*]}"; echo "rpmfusion=$NV_RPMFUSION mok=$NV_MOK build=$NV_BUILD flatpak=$NV_FLATPAK prime=$NV_PRIME"'
+
+@test "Fedora, Turing laptop, nothing installed: akmod-nvidia from RPM Fusion nonfree, build, Flatpak extension, prime-run" {
+    fedora_box
+    laptop
+    run nv "$fplan; nvidia_plan_lines"
+    assert_success
+    assert_line "action=install family=open current="
+    assert_line "remove="
+    assert_line "repo=akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver"
+    assert_line "rpmfusion=1 mok=0 build=1 flatpak=1 prime=1"
+    assert_line "Enable RPM Fusion free and nonfree (rpmfusion.org): the NVIDIA driver is nonfree"
+    assert_line "Install: akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver"
+    assert_line "Build the driver with akmods and wait for it (a few minutes)"
+    assert_line "Add ~/.local/bin/prime-run: it starts one app on NVIDIA"
+    # Nothing of Arch's
+    refute_output --partial "multilib"
+    refute_output --partial "initramfs"
+    refute_output --partial "headers"
+}
+
+@test "Fedora: 32-bit is the i686 libraries, no repo; Pascal gets the 580xx names" {
+    fedora_box
+    desktop 1c03
+    run nv "$fplan" 1
+    assert_line "action=install family=580xx current="
+    assert_line "repo=akmod-nvidia-580xx xorg-x11-drv-nvidia-580xx-cuda libva-nvidia-driver xorg-x11-drv-nvidia-580xx-libs.i686 vulkan-loader.i686"
+    # Not asked, and not installed: none
+    run nv "$fplan"
+    assert_line "repo=akmod-nvidia-580xx xorg-x11-drv-nvidia-580xx-cuda libva-nvidia-driver"
+    # Installed already: kept in the plan
+    pkgs xorg-x11-drv-nvidia-libs.i686
+    run nv 'nv_multilib_on && echo on'
+    assert_output on
+}
+
+@test "Fedora: Kepler unsupported, Atomic left alone, both apply nothing" {
+    fedora_box
+    desktop 1004
+    run nv "$fplan; nvidia_plan_lines; nvidia_apply"
+    assert_line --partial "action=unsupported family=470xx"
+    rm -rf "$SYS"
+    laptop
+    : >"$LYNE_OSTREE_BOOTED"
+    run nv "$fplan; nvidia_plan_lines"
+    assert_line --partial "action=atomic"
+    assert_line --partial "Fedora Atomic (rpm-ostree): lyne doesn't layer the driver"
+    run nv 'nvidia_apply'
+    assert_failure
+    refute grep -qE '^(dnf|sudo)' "$STUB_LOG"
+}
+
+@test "Fedora apply: nonfree, packages, akmods waited for, Flatpak extension, prime-run, in that order" {
+    fedora_box
+    laptop
+    run nv 'nvidia_apply'
+    assert_success
+    assert_line --partial "NVIDIA driver set up."
+    run grep -E '^(dnf install|dnf do|akmods|flatpak --user install)' "$STUB_LOG"
+    assert_line --index 0 --partial "dnf install -y https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm"
+    assert_line --index 1 "dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda libva-nvidia-driver"
+    assert_line --index 2 "akmods --kernels 7.3.4-300.fc45.x86_64"
+    # The newest kernel only: the older one has it, and the next boot is the newest
+    refute_line --partial "7.3.3-300"
+    # The driver's version (from the libs RPM the cuda package pulls) for the
+    # extension; none here: the stand-in installs only what it's asked
+    [[ -f "$LYNE_MODULES_DIR/7.3.4-300.fc45.x86_64/extra/nvidia/nvidia.ko.xz" ]]
+    grep -q '__NV_PRIME_RENDER_OFFLOAD=1' "$HOME/.local/bin/prime-run"
+    [[ -x "$HOME/.local/bin/prime-run" ]]
+    # Every package and system change went through sudo, never a mkinitcpio
+    refute grep -qE '^(pacman|mkinitcpio)' "$STUB_LOG"
+}
+
+@test "Fedora apply: the Flatpak extension of the installed RPM's version; Flathub failing only warns" {
+    fedora_box
+    laptop
+    pkgs akmod-nvidia xorg-x11-drv-nvidia=620.85.02-1.fc45 xorg-x11-drv-nvidia-libs.x86_64=620.85.02-1.fc45 \
+        xorg-x11-drv-nvidia-cuda libva-nvidia-driver
+    echo rpmfusion-nonfree >>"$FAKE_REPOS"
+    echo flathub >"$FAKE_REMOTES"
+    run nv "$fplan"
+    assert_line "action=ok family=open current=akmod-nvidia"
+    assert_line "rpmfusion=0 mok=0 build=1 flatpak=1 prime=1"
+    run nv 'nvidia_apply'
+    assert_success
+    run cat "$STUB_LOG"
+    assert_line "flatpak --user install -y --noninteractive flathub org.freedesktop.Platform.GL.nvidia-620-85-02//1.4"
+    refute_line --partial "dnf install"
+    # Then nothing left to do
+    run nv "$fplan; nvidia_plan_lines"
+    assert_line "rpmfusion=0 mok=0 build=0 flatpak=0 prime=0"
+    assert_line "Nothing to change: akmod-nvidia is set up."
+    # A Flathub without the new driver's extension yet
+    sed -i '/GL.nvidia/d' "$FAKE_PKGS"
+    : >"$STUB_LOG"
+    run nv 'FAKE_FLATPAK_FAIL=install nvidia_apply'
+    assert_success
+    assert_output --partial "Could not install org.freedesktop.Platform.GL.nvidia-620-85-02//1.4"
+}
+
+@test "Fedora apply: an akmods build that fails stops before the reboot" {
+    fedora_box
+    laptop
+    run nv 'FAKE_AKMODS_FAIL=1 nvidia_apply'
+    assert_failure
+    assert_output --partial "akmods didn't build the driver for 7.3.4-300.fc45.x86_64: don't reboot yet"
+    run grep -c '^akmods' "$STUB_LOG"
+    assert_output 2
+    refute [ -e "$HOME/.local/bin/prime-run" ]
+}
+
+@test "Fedora apply: Secure Boot enrolls the akmods key with lyne's password, then MOK Manager steps" {
+    fedora_box
+    laptop
+    # Secure Boot on: its EFI variable (attributes, then 1)
+    mkdir -p "$SYS/firmware/efi/efivars"
+    printf '\x06\x00\x00\x00\x01' >"$SYS/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    run nv "$fplan; nvidia_plan_lines"
+    assert_line "rpmfusion=1 mok=1 build=1 flatpak=1 prime=1"
+    assert_line "Secure Boot: enroll the akmods signing key unless it already is (at the next boot MOK Manager asks for the password lyne-dots)"
+    run nv 'nvidia_apply && nvidia_reboot_steps'
+    assert_success
+    assert_line "2. Choose Enroll MOK, then Continue, then Yes."
+    assert_line --partial "3. Type the password lyne-dots"
+    run grep -E '^(kmodgenca|mokutil --import|dnf install -y akmod-nvidia)' "$STUB_LOG"
+    assert_line --index 0 "kmodgenca -a"
+    assert_line --index 1 --partial "mokutil --import $LYNE_AKMODS_KEY --hash-file "
+    assert_line --index 2 --partial "dnf install -y akmod-nvidia"
+    # Waiting for MOK Manager: not asked again, and status says what to do
+    run nv "$fplan"
+    assert_line --partial "mok=0"
+    run nv 'nvidia_status'
+    assert_line --partial "Secure Boot on, the akmods key waits for MOK Manager at the next boot"
+    assert_line "  ! Reboot and enroll the akmods key in MOK Manager (password lyne-dots)"
+    # A loaded driver proves the key is in: nothing to enroll
+    rm -f "$FAKE_MOK_NEW"
+    mkdir -p "$SYS/module/nvidia" && echo 620.85.02 >"$SYS/module/nvidia/version"
+    run nv "$fplan"
+    assert_line --partial "mok=0"
+}
+
+@test "Fedora apply: a branch switch is one dnf transaction and rebuilds" {
+    fedora_box
+    desktop 1c03
+    pkgs akmod-nvidia xorg-x11-drv-nvidia xorg-x11-drv-nvidia-libs nvidia-settings
+    echo rpmfusion-nonfree >>"$FAKE_REPOS"
+    run nv "$fplan"
+    assert_line "action=replace family=580xx current=akmod-nvidia"
+    assert_line "remove=akmod-nvidia xorg-x11-drv-nvidia xorg-x11-drv-nvidia-libs nvidia-settings"
+    run nv 'nvidia_apply'
+    assert_success
+    run cat "$STUB_LOG"
+    assert_line "dnf do -y --allowerasing --action=remove akmod-nvidia xorg-x11-drv-nvidia xorg-x11-drv-nvidia-libs nvidia-settings --action=install akmod-nvidia-580xx xorg-x11-drv-nvidia-580xx-cuda libva-nvidia-driver"
+    assert_line "akmods --kernels 7.3.4-300.fc45.x86_64"
+}
+
+@test "Fedora status: kernels built or not, nouveau, i686, what's off; no suspend-service note" {
+    fedora_box
+    laptop
+    pkgs akmod-nvidia=620.85.02-1.fc45 xorg-x11-drv-nvidia=620.85.02-1.fc45
+    echo nvidia-suspend.service >>"$FAKE_ENABLED"
+    mkdir -p "$SYS/module/nvidia" && echo 620.70.06 >"$SYS/module/nvidia/version"
+    echo "BOOT_IMAGE=/vmlinuz root=UUID=x" >"$LYNE_PROC_CMDLINE"
+    run nv 'nvidia_status'
+    assert_success
+    assert_line "  Driver     akmod-nvidia 620.85.02-1.fc45, loaded 620.70.06"
+    assert_line "  Kernels    7.3.3-300.fc45.x86_64 (built) 7.3.4-300.fc45.x86_64 (NOT built)"
+    assert_line "  32-bit     no i686 libraries (Steam, Wine): lyne nvidia install adds them"
+    assert_line "  nouveau    not blocked"
+    assert_line "  ! The driver isn't built for 7.3.4-300.fc45.x86_64, the kernel the next boot starts: sudo akmods --force --kernels 7.3.4-300.fc45.x86_64, and wait for it before rebooting"
+    assert_line --partial "  ! nouveau isn't blocked on the kernel command line: sudo grubby"
+    assert_line "  ! Driver 620.85.02 is installed but 620.70.06 is loaded: reboot"
+    refute_output --partial "nvidia-suspend"
+    refute_output --partial "multilib"
+}
+
+@test "Fedora: lyne nvidia status works and Settings gets the full state" {
+    fedora_box
     fake_dots
     laptop
-    local sub
-    for sub in "" status install; do
-        run "$REPO/local/.local/bin/lyne" nvidia $sub </dev/null
-        assert_failure
-        assert_line "lyne nvidia is Arch only for now: there's no Fedora version of it yet"
-        assert_line --partial "akmod-nvidia"
-        assert_line --partial "extra_environment_nvidia.lua"
-    done
-    [[ ! -s "$STUB_LOG" ]]
-    run "$REPO/local/.local/bin/lyne" nvidia --help
+    run "$REPO/local/.local/bin/lyne" nvidia status </dev/null
     assert_success
-    assert_line --partial "Arch only for now"
+    assert_line "  ! The driver isn't installed: lyne nvidia install"
+    run "$REPO/local/.local/bin/lyne" nvidia install </dev/null
+    assert_success
+    assert_line --partial "Enable RPM Fusion free and nonfree"
+    assert_line "Nothing changed."
+    refute grep -q '^sudo dnf' "$STUB_LOG"
     run "$REPO/quickshell/.config/quickshell/scripts/gpus.sh" json
     assert_success
-    run jq -c .nvidia <<<"$output"
-    assert_output '{"gpu":1,"action":"arch-only"}'
+    run jq -c '.nvidia | [.action, .family, .changes]' <<<"$output"
+    assert_output '["install","open",true]'
 }
