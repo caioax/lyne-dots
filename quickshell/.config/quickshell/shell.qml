@@ -126,7 +126,7 @@ ShellRoot {
         }
     }
 
-    // Power menu (dims every monitor, the menu on the focused one)
+    // Power menu (dims every monitor, the menu on the primary one)
     LazyLoader {
         active: PowerService.visible
 
