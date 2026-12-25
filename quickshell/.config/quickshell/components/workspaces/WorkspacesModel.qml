@@ -189,7 +189,27 @@ QtObject {
     }
 
     // --- Event Handling ---
-    Component.onCompleted: update()
+    // A window gets its workspace from "openwindow" or a fetch of the
+    // toplevels. Quickshell drops an "openwindow" for a workspace it doesn't
+    // know yet (windows opening with the shell), so the toplevels are
+    // fetched at start and on every "openwindow"
+    Component.onCompleted: {
+        if (live && Hyprland)
+            Hyprland.refreshToplevels();
+        update();
+    }
+
+    // Updates when a window appears, goes or gets its workspace
+    property Instantiator toplevelWatch: Instantiator {
+        model: root.live ? Hyprland.toplevels : null
+        delegate: QtObject {
+            required property HyprlandToplevel modelData
+            readonly property var workspace: modelData.workspace
+            onWorkspaceChanged: root.updateTimer.restart()
+        }
+        onObjectAdded: root.updateTimer.restart()
+        onObjectRemoved: root.updateTimer.restart()
+    }
 
     property Timer updateTimer: Timer {
         interval: 10
@@ -212,6 +232,8 @@ QtObject {
                 root.specialRaw = "";
             if (event.name === "urgent")
                 root.markUrgent(event.data);
+            if (event.name === "openwindow")
+                Hyprland.refreshToplevels();
             const refreshEvents = ["workspace", "createworkspace", "destroyworkspace", "movewindow", "openwindow", "closewindow", "moveworkspace", "moveworkspacev2", "renameworkspace", "monitoradded", "monitoraddedv2", "monitorremoved", "monitorremovedv2"];
             if (refreshEvents.includes(event.name))
                 root.updateTimer.restart();
