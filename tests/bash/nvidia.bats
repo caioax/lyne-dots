@@ -223,6 +223,19 @@ fplan='echo "action=$NV_ACTION family=$NV_FAMILY current=$NV_CURRENT"; echo "rem
     refute_output --partial "headers"
 }
 
+@test "Fedora: a prime-run of the user's own on the PATH means no shim" {
+    fedora_box
+    laptop
+    mkdir -p "$BATS_TEST_TMPDIR/own-bin"
+    printf '#!/bin/sh\nexec "$@"\n' >"$BATS_TEST_TMPDIR/own-bin/prime-run"
+    chmod +x "$BATS_TEST_TMPDIR/own-bin/prime-run"
+    export LYNE_PRIME_PATH="$BATS_TEST_TMPDIR/own-bin"
+    run nv "$fplan; nvidia_plan_lines"
+    assert_success
+    assert_line "rpmfusion=1 mok=0 build=1 flatpak=1 prime=0"
+    refute_output --partial "prime-run"
+}
+
 @test "Fedora: 32-bit is the i686 libraries, no repo; Pascal gets the 580xx names" {
     fedora_box
     desktop 1c03
@@ -324,6 +337,7 @@ fplan='echo "action=$NV_ACTION family=$NV_FAMILY current=$NV_CURRENT"; echo "rem
     assert_line "Secure Boot: enroll the akmods signing key unless it already is (at the next boot MOK Manager asks for the password lyne-dots)"
     run nv 'nvidia_apply && nvidia_reboot_steps'
     assert_success
+    assert_line --partial "press a key within 10 seconds"
     assert_line "2. Choose Enroll MOK, then Continue, then Yes."
     assert_line --partial "3. Type the password lyne-dots"
     run grep -E '^(kmodgenca|mokutil --import|dnf install -y akmod-nvidia)' "$STUB_LOG"

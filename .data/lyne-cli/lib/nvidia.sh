@@ -44,8 +44,8 @@
 # (rpm-ostree) is left alone: NV_ACTION=atomic.
 #
 # LYNE_PACMAN_CONF, LYNE_MKINITCPIO_CONF, LYNE_MKINITCPIO_DIR,
-# LYNE_MODULES_DIR, LYNE_AKMODS_KEY, LYNE_PROC_CMDLINE and
-# LYNE_OSTREE_BOOTED point it at test files.
+# LYNE_MODULES_DIR, LYNE_AKMODS_KEY, LYNE_PROC_CMDLINE,
+# LYNE_OSTREE_BOOTED and LYNE_PRIME_PATH point it at test files.
 # Usage: source gpus.sh and log.sh, then this file
 # =============================================================================
 
@@ -142,6 +142,14 @@ _nv_secure_boot() {
 
 # 0 when an akmods key waits for MOK Manager (asked for, not rebooted yet)
 _nv_mok_pending() { mokutil --list-new 2>/dev/null | grep -q 'akmods@'; }
+
+# A prime-run already on the PATH (the user's own): lyne adds none.
+# LYNE_PRIME_PATH replaces the PATH it's looked up in (tests: an Arch host
+# with nvidia-prime has /usr/bin/prime-run)
+_nv_has_prime_run() {
+    local PATH="${LYNE_PRIME_PATH:-$PATH}"
+    command -v prime-run &>/dev/null
+}
 
 _nv_loaded() { [[ -r "$GPU_SYSFS/module/nvidia/version" ]] && cat "$GPU_SYSFS/module/nvidia/version"; }
 
@@ -336,7 +344,7 @@ _nv_plan_fedora() {
             NV_FLATPAK=1
         fi
     fi
-    ((GPU_HYBRID)) && ! command -v prime-run &>/dev/null && [[ ! -x "$HOME/.local/bin/prime-run" ]] && NV_PRIME=1
+    ((GPU_HYBRID)) && ! _nv_has_prime_run && [[ ! -x "$HOME/.local/bin/prime-run" ]] && NV_PRIME=1
     return 0
 }
 
@@ -589,7 +597,9 @@ EOF
 nvidia_reboot_steps() {
     _nv_fedora || return 0
     if _nv_mok_pending; then
-        echo "1. Reboot. A blue MOK Manager screen opens before Fedora starts."
+        # MOK Manager waits about 10 s for a key, then boots on and drops the
+        # request (shim's timeout)
+        echo "1. Reboot and stay at the keyboard. A blue MOK Manager screen opens before Fedora starts: press a key within 10 seconds, or it boots on without the key (lyne nvidia install asks again)."
         echo "2. Choose Enroll MOK, then Continue, then Yes."
         echo "3. Type the password $NV_MOK_PASSWORD (nothing shows while you type), then choose Reboot."
         echo "4. Run lyne nvidia: it shows the driver as loaded."

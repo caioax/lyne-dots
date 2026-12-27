@@ -17,9 +17,6 @@ LIB="${LYNE_TEST_LIB:-$REPO/.data/lyne-cli/lib}"
 FIXTURES="$BATS_TEST_DIRNAME/fixtures"
 
 lyne_setup() {
-    # Not the user's ~/.local/bin: a prime-run that lyne nvidia install left
-    # there turns off the plan's prime-run step
-    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$HOME/.local/bin" | paste -sd: -)
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME"
     # Set in the user's session: with a fake HOME they'd still point at the
@@ -35,6 +32,10 @@ lyne_setup() {
     # running the tests (a Fedora one would turn every Arch test into Fedora)
     printf 'ID=arch\n' >"$BATS_TEST_TMPDIR/os-release-arch"
     export LYNE_OS_RELEASE="$BATS_TEST_TMPDIR/os-release-arch"
+    # lyne nvidia looks for a prime-run of the user's only here, not on the
+    # PATH: the host's (nvidia-prime, or one lyne left in ~/.local/bin) would
+    # turn off the plan's prime-run step
+    export LYNE_PRIME_PATH="$HOME/.local/bin"
 
     export PATH="$BATS_TEST_DIRNAME/stubs:$PATH"
     export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"
