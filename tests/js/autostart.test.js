@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 const { load } = require("./load");
 
 const A = load("services/autostart.js");
@@ -96,4 +98,37 @@ test("runningPrograms/isRunning: scripts count as themselves", () => {
     assert.equal(A.isRunning("discord --start-minimized", running), true);
     assert.equal(A.isRunning("python3 ~/bin/fan.py", running), true);
     assert.equal(A.isRunning("spotify", running), false);
+});
+
+const HYPR = path.resolve(__dirname, "../../hyprland/.config/hypr");
+const hasLua = (() => {
+    try {
+        execFileSync("lua", ["-v"], { stdio: "ignore" });
+        return true;
+    } catch (e) {
+        return false;
+    }
+})();
+
+// A config reload during login drops pending hl.timer()s, so the delay has
+// to be part of the command
+test("lyne_autostart: a delay is a sleep in the command, the workspace is kept", { skip: !hasLua && "lua not installed" }, () => {
+    const stub = `package.path = ${JSON.stringify(HYPR + "/?.lua")}
+package.loaded["conf/variables"] = { scriptPath = "" }
+io.open = function() return nil end -- the system list for Quickshell isn't written
+local start
+hl = {
+    on = function(_, fn) start = fn end,
+    exec_cmd = function(command, opts) print(command .. " @" .. (opts and opts.workspace or "")) end,
+}
+require("conf/autostart")
+lyne_autostart({
+    { command = "now", delay = 0, workspace = "", enabled = true },
+    { command = "later --flag", delay = 2, workspace = "", enabled = true },
+    { command = "placed", delay = 1, workspace = "3 silent", enabled = true },
+    { command = "off", delay = 1, workspace = "", enabled = false },
+})
+start()`;
+    const out = execFileSync("lua", ["-"], { input: stub, encoding: "utf8" }).trimEnd().split("\n");
+    assert.deepEqual(out, ["now @", "sleep 2; later --flag @", "sleep 1; placed @3 silent"]);
 });
