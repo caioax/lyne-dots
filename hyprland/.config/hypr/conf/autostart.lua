@@ -63,9 +63,6 @@ do
     end
 end
 
--- Delayed apps: kept here so the timers aren't collected before they fire
-LYNE_AUTOSTART_TIMERS = {}
-
 -- Your apps: { name, command, delay (seconds), workspace ("" or a
 -- workspace like "3 silent"), enabled }
 function lyne_autostart(list)
@@ -73,19 +70,17 @@ function lyne_autostart(list)
         for _, app in ipairs(list) do
             local command = app.command or ""
             if app.enabled ~= false and command ~= "" then
-                local workspace = app.workspace or ""
-                local function run()
-                    if workspace ~= "" then
-                        hl.exec_cmd(command, { workspace = workspace })
-                    else
-                        hl.exec_cmd(command)
-                    end
-                end
+                -- Not hl.timer: a config reload drops pending timers, and one
+                -- during login would leave the app unopened
                 local delay = tonumber(app.delay) or 0
                 if delay > 0 then
-                    table.insert(LYNE_AUTOSTART_TIMERS, hl.timer(run, { timeout = math.floor(delay * 1000), type = "oneshot" }))
+                    command = "sleep " .. delay .. "; " .. command
+                end
+                local workspace = app.workspace or ""
+                if workspace ~= "" then
+                    hl.exec_cmd(command, { workspace = workspace })
                 else
-                    run()
+                    hl.exec_cmd(command)
                 end
             end
         end

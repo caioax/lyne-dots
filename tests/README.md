@@ -7,7 +7,7 @@ tests/run.sh js lint    # some sections
 
 | Section | What | Needs |
 |---|---|---|
-| `js` | The shell's JavaScript libraries (`quickshell/.config/quickshell/services/*.js`) in node, and its translations | `nodejs` (and `lua` for one monitors test) |
+| `js` | The shell's JavaScript libraries (`quickshell/.config/quickshell/services/*.js`) in node, and its translations | `nodejs` (and `lua` for a monitors and an autostart test) |
 | `bash` | lyne CLI, migrations and installer, with bats | `bats bats-assert bats-support` |
 | `lint` | shellcheck over every script (settings in `.shellcheckrc`) | `shellcheck` |
 | `qml` | qmllint over the shell; only warnings missing from `tests/qml/lint-baseline.txt` fail | `qt6-declarative` |
