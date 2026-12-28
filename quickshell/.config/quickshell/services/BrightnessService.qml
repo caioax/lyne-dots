@@ -264,9 +264,10 @@ Singleton {
         id: monitor
 
         required property ShellScreen modelData
-        readonly property string name: modelData.name
+        // modelData is null for a moment when the monitor is unplugged
+        readonly property string name: modelData?.name ?? ""
         readonly property bool internal: /^(eDP|LVDS|DSI)-/.test(name)
-        readonly property string label: internal ? I18n.tr("Built-in") : (modelData.model || name)
+        readonly property string label: internal ? I18n.tr("Built-in") : (modelData?.model || name)
         readonly property int bus: root.ddcBuses[name] ?? -1
         // "backlight" | "ddc" | "none"
         readonly property string method: {
