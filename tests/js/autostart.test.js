@@ -110,9 +110,9 @@ const hasLua = (() => {
     }
 })();
 
-// A config reload during login drops pending hl.timer()s, so the delay has
-// to be part of the command
-test("lyne_autostart: a delay is a sleep in the command, the workspace is kept", { skip: !hasLua && "lua not installed" }, () => {
+// Runs lyne_autostart(<list>) with a stand-in hl, prints what it executes:
+// one "command @workspace" per app
+function autostart(list) {
     const stub = `package.path = ${JSON.stringify(HYPR + "/?.lua")}
 package.loaded["conf/variables"] = { scriptPath = "" }
 io.open = function() return nil end -- the system list for Quickshell isn't written
@@ -122,13 +122,50 @@ hl = {
     exec_cmd = function(command, opts) print(command .. " @" .. (opts and opts.workspace or "")) end,
 }
 require("conf/autostart")
-lyne_autostart({
-    { command = "now", delay = 0, workspace = "", enabled = true },
-    { command = "later --flag", delay = 2, workspace = "", enabled = true },
-    { command = "placed", delay = 1, workspace = "3 silent", enabled = true },
-    { command = "off", delay = 1, workspace = "", enabled = false },
-})
+lyne_autostart(${list})
 start()`;
-    const out = execFileSync("lua", ["-"], { input: stub, encoding: "utf8" }).trimEnd().split("\n");
-    assert.deepEqual(out, ["now @", "sleep 2; later --flag @", "sleep 1; placed @3 silent"]);
+    return execFileSync("lua", ["-"], { input: stub, encoding: "utf8" }).trimEnd().split("\n");
+}
+
+// A config reload during login drops pending hl.timer()s, so the wait is a
+// sleep outside Hyprland. It ends in a dispatch: Hyprland forgets the
+// workspace of an exec after a minute, reads [rules] only at the start of a
+// command, and is gone after a logout
+test("lyne_autostart: a delay is a sleep, then a dispatch with the workspace", { skip: !hasLua && "lua not installed" }, () => {
+    const out = autostart(`{
+    { command = "now", delay = 0, workspace = "", enabled = true },
+    { command = "now placed", delay = 0, workspace = "2", enabled = true },
+    { command = "later --flag", delay = 2, workspace = "", enabled = true },
+    { command = "placed", delay = 90, workspace = "3 silent", enabled = true },
+    { command = "[float] ruled", delay = 1, workspace = "", enabled = true },
+    { command = "off", delay = 1, workspace = "", enabled = false },
+}`);
+    assert.deepEqual(out, [
+        "now @",
+        "now placed @2",
+        `sleep 2; hyprctl dispatch 'hl.dsp.exec_cmd("later --flag")' @`,
+        `sleep 90; hyprctl dispatch 'hl.dsp.exec_cmd("placed", { workspace = "3 silent" })' @`,
+        `sleep 1; hyprctl dispatch 'hl.dsp.exec_cmd("[float] ruled")' @`,
+    ]);
+});
+
+test("lyne_autostart: a delay that isn't a number never reaches the shell", { skip: !hasLua && "lua not installed" }, () => {
+    const out = autostart(`{
+    { command = "a", delay = "2; touch x", workspace = "" },
+    { command = "b", delay = -3, workspace = "" },
+    { command = "c", workspace = "" },
+}`);
+    assert.deepEqual(out, ["a @", "b @", "c @"]);
+});
+
+test("lyne_autostart: quotes, $ and ; of a delayed command arrive unchanged", { skip: !hasLua && "lua not installed" }, () => {
+    const command = `sh -c 'echo "it'\\''s $HOME"' && a; b \\n %s \`c\``;
+    const [line] = autostart(`{ { command = ${JSON.stringify(command)}, delay = 0.01, workspace = "3 silent" } }`);
+    // The shell runs it with a hyprctl that prints the dispatch it gets
+    const call = execFileSync("sh", ["-c", `hyprctl() { printf %s "$2"; }\n${line.replace(/ @$/, "")}`], { encoding: "utf8" });
+    const got = execFileSync("lua", ["-"], {
+        input: `hl = { dsp = { exec_cmd = function(c, o) io.write(c, "|", o.workspace) end } }\n${call}`,
+        encoding: "utf8",
+    });
+    assert.equal(got, command + "|3 silent");
 });

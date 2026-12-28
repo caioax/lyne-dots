@@ -70,15 +70,20 @@ function lyne_autostart(list)
         for _, app in ipairs(list) do
             local command = app.command or ""
             if app.enabled ~= false and command ~= "" then
-                -- Not hl.timer: a config reload drops pending timers, and one
-                -- during login would leave the app unopened
+                local workspace = app.workspace or ""
+                local opts = workspace ~= "" and { workspace = workspace } or nil
                 local delay = tonumber(app.delay) or 0
                 if delay > 0 then
-                    command = "sleep " .. delay .. "; " .. command
-                end
-                local workspace = app.workspace or ""
-                if workspace ~= "" then
-                    hl.exec_cmd(command, { workspace = workspace })
+                    -- Not hl.timer: a config reload drops pending timers, and
+                    -- one during login would leave the app unopened. The wait
+                    -- ends in a dispatch, not in the app itself: Hyprland
+                    -- keeps the workspace of an exec for a minute only, and
+                    -- after a logout there is no Hyprland left to open it
+                    local call = string.format("hl.dsp.exec_cmd(%q%s)", command,
+                        opts and string.format(", { workspace = %q }", workspace) or "")
+                    hl.exec_cmd("sleep " .. delay .. "; hyprctl dispatch '" .. call:gsub("'", "'\\''") .. "'")
+                elseif opts then
+                    hl.exec_cmd(command, opts)
                 else
                     hl.exec_cmd(command)
                 end
