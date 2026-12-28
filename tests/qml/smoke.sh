@@ -453,6 +453,18 @@ cursor_quote_ok() {
 # hyprctl of the nested Hyprland
 nested() { XDG_RUNTIME_DIR="$SB/run" HYPRLAND_INSTANCE_SIGNATURE="$NEST_SIG" hyprctl "$@"; }
 
+# A headless monitor to the right of the nested one
+second_monitor() {
+    nested eval 'hl.monitor({ output = "SMOKE-2", mode = "1920x1080", position = "1920x0", scale = 1 })'
+    nested output create headless SMOKE-2
+}
+
+# press KEY: typed once in the nested session, to whatever has the keyboard
+press() {
+    nested dispatch "hl.dsp.send_shortcut({ mods = '', key = '$1' })" >/dev/null
+    sleep 0.4
+}
+
 nothing_deprecated() { [[ "$(nested deprecated-config)" == "all good!" ]]; }
 
 # option_is NAME VALUE: the nested Hyprland's current value of an option
@@ -687,6 +699,26 @@ EOF
     check "power › the menu on the primary monitor" ev_is "$mon" 'MonitorsService.primaryOrFocused()'
     step "power › primary monitor unplugged" ev "StateService.set('monitors.primary', 'SMOKE-GONE'); 'ok'"
     check "power › the menu on the focused one" ev_is "$(ev 'Hyprland.focusedMonitor.name')" 'MonitorsService.primaryOrFocused()'
+    # A second monitor beside it, with the cursor there: the keys reach the
+    # menu all the same, once each, and still do when that monitor goes away
+    step "power › primary monitor, two monitors" ev "StateService.set('monitors.primary', '$mon'); 'ok'"
+    second_monitor >/dev/null
+    if ev_soon true 'Quickshell.screens.some(s => s.name === "SMOKE-2")'; then
+        nested dispatch 'hl.dsp.cursor.move({ x = 2400, y = 500 })' >/dev/null
+        check "power › the cursor on the second one" ev_soon SMOKE-2 'Hyprland.focusedMonitor.name'
+        step "power › opened from the second monitor" ipc power open
+        check "power › the menu stays on the primary one" ev_is "$mon" 'PowerService.screen'
+        press Down
+        check "power › a key from the second monitor, once" ev_is true 'PowerService.selectedId === PowerService.actions[1].id'
+        nested output remove SMOKE-2 >/dev/null
+        check "power › the second monitor unplugged" ev_soon false 'Quickshell.screens.some(s => s.name === "SMOKE-2")'
+        press Down
+        check "power › a key after unplugging it" ev_is true 'PowerService.selectedId === PowerService.actions[2].id'
+        press Escape
+        check "power › Escape closes it" ev_soon false 'PowerService.visible'
+    else
+        echo "- power › keys from a second monitor skipped: no headless monitor here (NVIDIA)"
+    fi
     step "power › primary monitor off" ev "StateService.set('monitors.primary', ''); 'ok'"
     # Leaving the session saves tmux first. A reboot, so only once systemctl
     # is known to be the stand-in
