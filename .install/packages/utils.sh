@@ -23,6 +23,9 @@ UTILS_PACKAGES=(
     # Notifications
     "libnotify" # Notification library (notify-send)
 
+    # Updates
+    "pacman-contrib" # checkupdates: the bar's update count, without touching pacman's database
+
     # Network
     "networkmanager" # Network management
 

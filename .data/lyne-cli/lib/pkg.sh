@@ -28,6 +28,17 @@
 #                               (none or unmapped) that rpm doesn't know as
 #                               installed, one "KEY: hint" line each; nothing
 #                               on Arch
+#   lyne_pkg_updates            counts the pending updates, only reading: one
+#                               "KEY=COUNT" line each for system (pacman's
+#                               repos, or dnf), aur and flatpak, with "failed"
+#                               as the count when it couldn't tell (offline).
+#                               Then "keys=NAME, NAME" when dnf left repos out
+#                               because their signing key isn't accepted yet
+#   lyne_pkg_ask_keys           has dnf ask about those keys, in a terminal
+#   lyne_pkg_upgrade            updates everything, each tool asking first:
+#                               pacman and the AUR helper, or dnf; then
+#                               Flatpak. Returns 1 when one fails or is
+#                               answered no
 #
 # Usage: source this file (it sources distro.sh). The AUR helper comes from
 # lyne_state_file (state.sh) when that is loaded, else yay or paru.
@@ -415,4 +426,90 @@ lyne_pkg_install() {
     else
         _lyne_pkg_install_arch "$@"
     fi
+}
+
+# _lyne_pkg_lines TEXT: how many lines it has, without the empty ones
+_lyne_pkg_lines() { grep -c . <<<"$1"; }
+
+# The owners of the keys in dnf's import questions (stdin, in English), as
+# "NAME, NAME"
+_lyne_pkg_key_names() {
+    sed -n 's/^ *UserID *: "\(.*\)"$/\1/p' | sed 's/ *<[^>]*>$//' | sort -u | paste -sd, | sed 's/,/, /g'
+}
+
+lyne_pkg_updates() {
+    local system=failed aur_count=0 flatpak=0 keys="" helper out user_apps system_apps errors
+    errors="$(mktemp)" || return 1
+    if [[ "$(lyne_distro)" == fedora ]]; then
+        if out="$(LC_ALL=C.UTF-8 dnf -q repoquery --upgrades --qf '%{name}\n' 2>"$errors")"; then
+            # One line per package, though dnf lists each architecture
+            system="$(_lyne_pkg_lines "$(sort -u <<<"$out")")"
+        fi
+        keys="$(_lyne_pkg_key_names <"$errors")"
+    else
+        # pacman-contrib's: it syncs a copy of the database, not pacman's own
+        out="$(checkupdates 2>/dev/null)"
+        case $? in
+        0) system="$(_lyne_pkg_lines "$out")" ;;
+        2) system=0 ;; # nothing to update
+        esac
+        helper="$(_lyne_pkg_aur_helper)"
+        if [[ -n "$helper" ]]; then
+            if out="$("$helper" -Qua 2>"$errors")"; then
+                aur_count="$(_lyne_pkg_lines "$out")"
+            # yay and paru also exit 1 with nothing to update: it's a failure
+            # when the repos failed too, or the error names the AUR's address
+            elif [[ "$system" == failed ]] || grep -qE 'https?://' "$errors"; then
+                aur_count=failed
+            fi
+        fi
+    fi
+    rm -f "$errors"
+    if command -v flatpak &>/dev/null; then
+        if user_apps="$(flatpak remote-ls --user --updates --columns=application 2>/dev/null)" &&
+            system_apps="$(flatpak remote-ls --system --updates --columns=application 2>/dev/null)"; then
+            flatpak="$(_lyne_pkg_lines "$user_apps"$'\n'"$system_apps")"
+        else
+            flatpak=failed
+        fi
+    fi
+    printf 'system=%s\naur=%s\nflatpak=%s\n' "$system" "$aur_count" "$flatpak"
+    [[ -z "$keys" ]] || echo "keys=$keys"
+    # No stdin: nobody sees a question here, and dnf asking about a key would
+    # wait forever, holding the lock every other dnf needs. It takes the
+    # default no and skips the repo; the keys line tells the user
+} </dev/null
+
+lyne_pkg_ask_keys() {
+    [[ "$(lyne_distro)" == fedora ]] || return 0
+    local names
+    names="$(LC_ALL=C.UTF-8 dnf -q repoquery --upgrades 2>&1 >/dev/null </dev/null | _lyne_pkg_key_names)"
+    [[ -n "$names" ]] || return 0
+    echo -e "\e[1;33m:: Not in the update count: $names\e[0m"
+    echo "   dnf needs your OK for the signing key first. Check the fingerprint on the repo's website"
+    # The key goes to this user's dnf cache, which only the count reads
+    dnf -q repoquery --upgrades >/dev/null
+    echo
+}
+
+lyne_pkg_upgrade() {
+    local status=0 helper
+    if [[ "$(lyne_distro)" == fedora ]]; then
+        echo -e "\e[1;34m:: Updating system packages (dnf)...\e[0m"
+        # defaultyes: Enter means yes, as in pacman and Flatpak
+        sudo dnf upgrade --refresh --setopt=defaultyes=True || status=1
+    else
+        echo -e "\e[1;34m:: Updating system packages (pacman)...\e[0m"
+        sudo pacman -Syu || status=1
+        helper="$(_lyne_pkg_aur_helper)"
+        if [[ -n "$helper" ]]; then
+            echo -e "\e[1;34m:: Updating AUR packages ($helper)...\e[0m"
+            "$helper" -Syu || status=1
+        fi
+    fi
+    if command -v flatpak &>/dev/null; then
+        echo -e "\e[1;34m:: Updating Flatpak packages...\e[0m"
+        flatpak update || status=1
+    fi
+    return "$status"
 }

@@ -136,40 +136,10 @@ tmkf() {
 }
 
 # === UPDATES ===
+# pacman and the AUR helper (or dnf), then Flatpak: the bar's update button
+# runs the same script
 all-update() {
-    # Fedora: dnf covers the system and its third-party repos, no AUR helper
-    if grep -qsE '^ID(_LIKE)?=.*fedora' /etc/os-release; then
-        echo -e "\e[1;34m:: Updating system packages (dnf)...\e[0m"
-        sudo dnf upgrade --refresh
-        if command -v flatpak &>/dev/null; then
-            echo -e "\e[1;34m:: Updating Flatpak packages...\e[0m"
-            flatpak update
-        fi
-        echo -e "\e[1;32m:: All updates complete!\e[0m"
-        return
-    fi
-
-    local STATE_FILE="$HOME/.config/quickshell/state.json"
-    local AUR_HELPER="yay"
-
-    if command -v jq &>/dev/null && [[ -f "$STATE_FILE" ]]; then
-        local HELPER
-        HELPER=$(jq -r '.system.aurHelper // "yay"' "$STATE_FILE")
-        [[ -n "$HELPER" && "$HELPER" != "null" ]] && AUR_HELPER="$HELPER"
-    fi
-
-    echo -e "\e[1;34m:: Updating system packages (pacman)...\e[0m"
-    sudo pacman -Syu
-
-    echo -e "\e[1;34m:: Updating AUR packages ($AUR_HELPER)...\e[0m"
-    $AUR_HELPER -Syu
-
-    if command -v flatpak &>/dev/null; then
-        echo -e "\e[1;34m:: Updating Flatpak packages...\e[0m"
-        flatpak update
-    fi
-
-    echo -e "\e[1;32m:: All updates complete!\e[0m"
+    bash "${LYNE_DOTS:-$HOME/.lyne-dots}/quickshell/.config/quickshell/scripts/system-updates.sh" run
 }
 
 export NVM_DIR="$HOME/.config/nvm"
