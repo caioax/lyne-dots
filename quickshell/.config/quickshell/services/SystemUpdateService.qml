@@ -15,7 +15,9 @@ import "updateCounts.js" as UpdateCounts
 // Updating runs scripts/system-updates.sh run in the floating terminal, where
 // each package manager asks first, and counts again when it closes.
 // dnf skips a repo whose signing key the user hasn't accepted: skippedKeys
-// names them, and updating asks about them first
+// names them, and updating asks about them first.
+// With Topgrade installed the update goes through it; Settings › About
+// installs it when it's missing (hasTopgrade)
 Singleton {
     id: root
 
@@ -43,6 +45,7 @@ Singleton {
         return counts.failed.length === 0 ? "" : I18n.tr("Couldn't check for updates: %1", counts.failed.map(source => names[source]).join(", "));
     }
 
+    property bool hasTopgrade: false
     readonly property bool checking: countProc.running
     readonly property bool running: runProc.running
 
@@ -56,11 +59,19 @@ Singleton {
             countProc.running = true;
     }
 
-    function runUpdate() {
+    function _runInTerminal(args) {
         if (runProc.running)
             return;
-        runProc.command = AppsService.floatingTerminalArgv(["bash", script, "run", "--wait"]);
+        runProc.command = AppsService.floatingTerminalArgv(["bash", script, ...args]);
         runProc.running = true;
+    }
+
+    function runUpdate() {
+        _runInTerminal(["run", "--wait"]);
+    }
+
+    function installTopgrade() {
+        _runInTerminal(["install-topgrade"]);
     }
 
     function _counted(text) {
@@ -145,7 +156,17 @@ Singleton {
     // The terminal closes when the update is done: count again
     Process {
         id: runProc
-        onExited: root.check()
+        onExited: {
+            topgradeProc.running = true;
+            root.check();
+        }
+    }
+
+    Process {
+        id: topgradeProc
+        running: true
+        command: ["sh", "-c", "command -v topgrade"]
+        onExited: code => root.hasTopgrade = code === 0
     }
 
     // notify-send prints the chosen action; it waits while the notification

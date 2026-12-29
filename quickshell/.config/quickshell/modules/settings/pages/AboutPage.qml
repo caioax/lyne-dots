@@ -392,6 +392,22 @@ ColumnLayout {
             to: 24
             format: v => I18n.trn("%n hour", "%n hours", v)
         }
+
+        SettingRow {
+            id: topgradeRow
+
+            visible: !SystemUpdateService.hasTopgrade
+            label: I18n.tr("Topgrade")
+            description: DistroService.fedora ? I18n.tr("Optional: updating then also covers firmware, npm, mise and more. From the lilay/topgrade COPR, which this enables") : I18n.tr("Optional: updating then also covers firmware, npm, mise and more. Built from the AUR with your AUR helper")
+
+            // md-download
+            ActionButton {
+                icon: "\u{f01da}"
+                text: I18n.tr("Install")
+                baseColor: topgradeRow.controlColor
+                onClicked: SystemUpdateService.installTopgrade()
+            }
+        }
     }
 
     // ================= SYSTEM =================

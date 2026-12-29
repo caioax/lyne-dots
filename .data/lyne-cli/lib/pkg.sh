@@ -36,7 +36,8 @@
 #                               because their signing key isn't accepted yet
 #   lyne_pkg_ask_keys           has dnf ask about those keys, in a terminal
 #   lyne_pkg_upgrade            updates everything, each tool asking first:
-#                               pacman and the AUR helper, or dnf; then
+#                               Topgrade when installed (it finds every
+#                               package manager on its own), else pacman and the AUR helper, or dnf; then
 #                               Flatpak. Returns 1 when one fails or is
 #                               answered no
 #
@@ -493,6 +494,12 @@ lyne_pkg_ask_keys() {
 }
 
 lyne_pkg_upgrade() {
+    if command -v topgrade &>/dev/null; then
+        # Not its Git step: it pulls the repo ~/.zshrc links to, ~/.lyne-dots,
+        # which only lyne update may move (its channel, the migrations)
+        topgrade --disable git_repos
+        return
+    fi
     local status=0 helper
     if [[ "$(lyne_distro)" == fedora ]]; then
         echo -e "\e[1;34m:: Updating system packages (dnf)...\e[0m"

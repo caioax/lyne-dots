@@ -9,6 +9,10 @@
 #                             bar's floating terminal, asks about the signing
 #                             keys the count is missing first, and waits for a
 #                             key before the window closes
+#   system-updates.sh install-topgrade
+#                             install Topgrade (the AUR on Arch, the
+#                             lilay/topgrade COPR on Fedora), then wait for a
+#                             key: Settings › About, in the floating terminal
 
 set -uo pipefail
 
@@ -33,8 +37,20 @@ case "${1:-}" in
         [[ "${2:-}" == --wait ]] && read -rsn1 -p "Press any key to close"
         exit "$status"
         ;;
+    install-topgrade)
+        lyne_pkg_install topgrade && command -v topgrade &>/dev/null
+        status=$?
+        echo
+        if ((status == 0)); then
+            echo -e "\e[1;32m:: Topgrade installed\e[0m"
+        else
+            echo -e "\e[1;31m:: Topgrade wasn't installed: scroll up to see why\e[0m"
+        fi
+        [[ -t 0 ]] && read -rsn1 -p "Press any key to close"
+        exit "$status"
+        ;;
     *)
-        echo "Usage: system-updates.sh count | run [--wait]" >&2
+        echo "Usage: system-updates.sh count | run [--wait] | install-topgrade" >&2
         exit 1
         ;;
 esac

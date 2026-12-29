@@ -113,7 +113,7 @@ echo mesa-libGL'
     fedora
     dnf_asks
     stub flatpak 'exit 0'
-    stub sudo 'exit 0'
+    stub topgrade 'exit 0'
     # y to the key, then a key to close
     run python3 -c 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))' \
         "$SCRIPT" run --wait < <(sleep 1; echo y; sleep 1; echo x)
@@ -126,6 +126,7 @@ echo mesa-libGL'
 
 @test "update on Arch: pacman, the AUR helper and Flatpak, each asking first" {
     stub yay 'exit 0'
+    path_without topgrade
     run "$SCRIPT" run
     assert_success
     assert_output --partial "All updates complete"
@@ -137,6 +138,7 @@ echo mesa-libGL'
 
 @test "update on Fedora: dnf asks with yes as the default, no pacman or AUR helper" {
     fedora
+    path_without topgrade
     run "$SCRIPT" run
     assert_success
     run cat "$STUB_LOG"
@@ -147,6 +149,7 @@ echo mesa-libGL'
 @test "update: one that fails or is answered no doesn't stop the others, and shows" {
     stub yay 'exit 0'
     stub sudo 'exit 1'
+    path_without topgrade
     run "$SCRIPT" run
     assert_failure
     assert_output --partial "Not everything was updated"
@@ -158,6 +161,7 @@ echo mesa-libGL'
 @test "all-update in zsh runs the same update" {
     command -v zsh >/dev/null || skip "needs zsh"
     fedora
+    path_without topgrade
     # Only the function: the rest of .zshrc needs Oh My Zsh
     sed -n '/^all-update()/,/^}/p' "$REPO/zsh/.zshrc" >"$BATS_TEST_TMPDIR/all-update.zsh"
     LYNE_DOTS="$REPO" run zsh -fc "source '$BATS_TEST_TMPDIR/all-update.zsh'; all-update"
@@ -180,4 +184,32 @@ echo mesa-libGL'
     assert_success
     run grep -E "dnf|pacman -S" "$STUB_LOG"
     assert_failure
+}
+
+@test "update with Topgrade: only Topgrade, without its Git step, and its exit status" {
+    stub topgrade 'exit 0'
+    run "$SCRIPT" run
+    assert_success
+    run cat "$STUB_LOG"
+    assert_output "topgrade --disable git_repos"
+    stub topgrade 'exit 3'
+    run "$SCRIPT" run
+    assert_failure 3
+}
+
+@test "install-topgrade: the COPR on Fedora, the AUR helper on Arch" {
+    fedora
+    path_without topgrade
+    run "$SCRIPT" install-topgrade </dev/null
+    # The stand-ins put no topgrade on PATH
+    assert_failure
+    assert_output --partial "Topgrade wasn't installed"
+    run cat "$STUB_LOG"
+    assert_line --partial "copr enable -y lilay/topgrade"
+    : >"$STUB_LOG"
+    : >"$FAKE_PKGS"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run "$SCRIPT" install-topgrade </dev/null
+    run cat "$STUB_LOG"
+    assert_line "yay -S --needed --noconfirm topgrade"
 }

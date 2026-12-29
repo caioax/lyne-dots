@@ -10,6 +10,8 @@
 
 # apps
 zen-browser-bin      aur
+# optional: Settings › About installs it for the bar's update button
+topgrade             aur
 spotify              aur
 qview                aur
 
