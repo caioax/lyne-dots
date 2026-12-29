@@ -36,6 +36,9 @@ ShellRoot {
     // Checks for a lyne-dots update a minute after the start
     property bool _updateReady: UpdateService.checking
 
+    // Rebuilds hyprpm plugins a Hyprland update left behind
+    property bool _hyprpm: HyprpmService.rebuilding
+
     // Applies the saved mouse cursor on start
     property string _cursor: CursorService.theme
 
