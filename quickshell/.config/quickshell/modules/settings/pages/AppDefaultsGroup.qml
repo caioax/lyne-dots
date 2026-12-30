@@ -6,10 +6,12 @@ import qs.services
 import "../rows/"
 import "../../../components/"
 
-// The default apps (terminal, file manager, browser, editor) with their
-// picker: Settings › Apps and the welcome screen
+// The default apps with their picker: Settings › Apps (all of `slots`) and the
+// welcome screen (the ones the shell itself opens)
 SettingsGroup {
     id: root
+
+    property var slots: AppsService.slots
 
     function pickFor(key: string) {
         const slot = AppsService.slot(key);
@@ -23,7 +25,7 @@ SettingsGroup {
             fileManager: I18n.tr("yazi, thunar…"),
             browser: I18n.tr("firefox --private-window…"),
             editor: I18n.tr("hx, code --wait…")
-        }[key];
+        }[key] ?? "";
         picker.openWith(AppsService[key].command);
     }
 
@@ -51,7 +53,7 @@ SettingsGroup {
     }
 
         Repeater {
-            model: AppsService.slots
+            model: root.slots
 
             SettingRow {
                 id: slotRow
