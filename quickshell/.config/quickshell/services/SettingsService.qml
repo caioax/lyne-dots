@@ -215,7 +215,7 @@ Singleton {
             id: "apps",
             label: I18n.noop("Apps"),
             icon: "\u{f003b}",
-            description: I18n.noop("Default terminal, file manager, browser and editor, and their shortcuts"),
+            description: I18n.noop("Default apps for links and files, and the shortcuts that open them"),
             category: "System"
         },
         {

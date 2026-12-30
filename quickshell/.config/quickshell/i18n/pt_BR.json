@@ -1652,7 +1652,7 @@
     "Brightness keys and external monitors over DDC/CI": "Teclas de brilho e monitores externos via DDC/CI",
     "Power profiles": "Perfis de energia",
     "Power saver, balanced or performance, and the daemon that switches them": "Economia, equilibrado ou desempenho, e o daemon que os alterna",
-    "Default terminal, file manager, browser and editor, and their shortcuts": "Terminal, gerenciador de arquivos, navegador e editor padrão, e os atalhos deles",
+    "Default apps for links and files, and the shortcuts that open them": "Apps padrão para links e arquivos, e os atalhos que os abrem",
     "Autostart": "Inicialização automática",
     "Apps and scripts started when you log in": "Apps e scripts iniciados quando você entra",
     "Profile & Region": "Perfil e região",
