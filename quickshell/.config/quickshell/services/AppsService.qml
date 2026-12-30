@@ -5,7 +5,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Default apps (terminal, file manager, browser, editor) shared by the whole
+// Default apps (terminal, file manager, browser, editor, and the ones that
+// open mail links, events, music, videos, images and PDFs) shared by the whole
 // shell, chosen in Settings › System › Apps. Each is a command plus the id of
 // its .desktop file (apps.<slot> in state.json; the editor stays in
 // system.editor for `lyne state`). They reach:
@@ -22,7 +23,9 @@ Singleton {
 
     // label, openLabel, pickerLabel and usage are shown (translated);
     // `mimes` mirror scripts/default-apps.sh; `bindId` is the keybind that
-    // opens the app (hypr/conf/keybinds.lua)
+    // opens the app (hypr/conf/keybinds.lua). `system` slots show the app
+    // xdg-open uses until one is picked here, and only check their first type:
+    // the script gives the app just the others it can open
     readonly property var slots: [
         {
             key: "terminal",
@@ -75,6 +78,90 @@ Singleton {
             luaKey: "",
             mimes: ["text/plain"],
             usage: I18n.tr("Text files, lyne state and $EDITOR in new shells (GUI editors may need a flag like code --wait)")
+        },
+        {
+            key: "mail",
+            label: I18n.tr("Email"),
+            openLabel: "",
+            pickerLabel: I18n.tr("email apps"),
+            icon: "\u{f01ee}",
+            category: "Email",
+            path: "apps.mail",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["x-scheme-handler/mailto"],
+            usage: I18n.tr("Email links and saved messages")
+        },
+        {
+            key: "calendar",
+            label: I18n.tr("Calendar"),
+            openLabel: "",
+            pickerLabel: I18n.tr("calendar apps"),
+            icon: "\u{f00ed}",
+            category: "Calendar",
+            path: "apps.calendar",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["text/calendar"],
+            usage: I18n.tr("Event files (.ics) and calendar links")
+        },
+        {
+            key: "music",
+            label: I18n.tr("Music"),
+            openLabel: "",
+            pickerLabel: I18n.tr("music apps"),
+            icon: "\u{f075a}",
+            category: "Audio",
+            path: "apps.music",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["audio/mpeg"],
+            usage: I18n.tr("Audio files")
+        },
+        {
+            key: "video",
+            label: I18n.tr("Video"),
+            openLabel: "",
+            pickerLabel: I18n.tr("video apps"),
+            icon: "\u{f0567}",
+            category: "Video",
+            path: "apps.video",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["video/mp4"],
+            usage: I18n.tr("Video files")
+        },
+        {
+            key: "photos",
+            label: I18n.tr("Photos"),
+            openLabel: "",
+            pickerLabel: I18n.tr("photo apps"),
+            icon: "\u{f02e9}",
+            category: "Graphics",
+            path: "apps.photos",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["image/png"],
+            usage: I18n.tr("Images")
+        },
+        {
+            key: "pdf",
+            label: I18n.tr("PDF"),
+            openLabel: "",
+            pickerLabel: I18n.tr("PDF apps"),
+            icon: "\u{f0219}",
+            category: "Viewer",
+            path: "apps.pdf",
+            bindId: "",
+            luaKey: "",
+            system: true,
+            mimes: ["application/pdf"],
+            usage: I18n.tr("PDF documents")
         }
     ]
 
@@ -86,6 +173,12 @@ Singleton {
     readonly property var fileManager: _read("fileManager")
     readonly property var browser: _read("browser")
     readonly property var editor: _read("editor")
+    readonly property var mail: _read("mail")
+    readonly property var calendar: _read("calendar")
+    readonly property var music: _read("music")
+    readonly property var video: _read("video")
+    readonly property var photos: _read("photos")
+    readonly property var pdf: _read("pdf")
 
     // Terminal apps without a .desktop file that says so (custom commands)
     readonly property var _terminalApps: ["nvim", "vim", "vi", "nano", "hx", "helix", "micro", "kak", "emacs", "yazi", "ranger", "lf", "nnn", "mc", "btop", "htop"]
@@ -95,8 +188,10 @@ Singleton {
     }
 
     function _read(key: string): var {
-        const path = slot(key).path;
+        const { path, system, mimes } = slot(key);
         const value = StateService.get(path, StateService.getDefault(path, null));
+        if (system && !value?.command)
+            return _systemApp(mimes[0]);
         if (typeof value === "string")
             return {
                 command: value,
@@ -105,6 +200,16 @@ Singleton {
         return {
             command: value?.command ?? "",
             desktop: value?.desktop ?? ""
+        };
+    }
+
+    // The app xdg-open uses for a mime type now, as a slot's value
+    function _systemApp(mime: string): var {
+        const desktop = (mimeDefaults[mime] ?? "").replace(/\.desktop$/, "");
+        const entry = _entries.find(e => e.id === desktop);
+        return {
+            command: commandOf(entry),
+            desktop: entry ? desktop : ""
         };
     }
 

@@ -26,5 +26,7 @@ ColumnLayout {
 
     AppDefaultsGroup {
         id: defaults
+
+        slots: AppsService.slots.filter(s => !s.system)
     }
 }

@@ -123,6 +123,29 @@ apps_dir() {
     assert_success
 }
 
+@test "apply: a file slot takes only the types the app declares, and its first one" {
+    apps_dir
+    printf '%s\n' '[Desktop Entry]' 'Name=Viewer' 'Exec=viewer %U' 'MimeType=image/gif;image/webp;application/pdf;' \
+        >"$BATS_TEST_TMPDIR/share/applications/viewer.desktop"
+    run "$SCRIPT" apply photos viewer viewer 0
+    assert_success
+    run grep -o "default viewer.desktop.*" "$STUB_LOG"
+    assert_output "default viewer.desktop image/png image/gif image/webp"
+}
+
+@test "apply-all leaves the file slots nobody picked an app for alone" {
+    apps_dir
+    printf '%s\n' '[Desktop Entry]' 'Name=Reader' 'Exec=reader %U' 'MimeType=application/pdf;' \
+        >"$BATS_TEST_TMPDIR/share/applications/reader.desktop"
+    jq -n '{apps: {pdf: {command: "reader", desktop: "reader"}}}' >"$HOME/.config/quickshell/state.json"
+    run "$SCRIPT" apply-all
+    assert_success
+    run grep -c "default reader.desktop application/pdf" "$STUB_LOG"
+    assert_output 1
+    run grep -E "image/png|video/mp4|audio/mpeg|text/calendar|mailto" "$STUB_LOG"
+    assert_failure
+}
+
 @test "refresh rewrites an old wrapper and leaves the other slots alone" {
     apps_dir
     jq -n '{apps: {terminal: {command: "kitty"}, browser: {command: "firefox"}}, system: {editor: "nvim"}}' \

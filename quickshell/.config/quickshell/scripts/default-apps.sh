@@ -14,11 +14,15 @@
 #         fileManager           folders opened by xdg-open
 #         browser               links and web pages
 #         editor                plain text files
+#         mail, calendar, music, video, photos, pdf
+#                               mailto links and the files they're named after
+#                               (only the types the app says it opens)
 #       Apps without a .desktop file, or that run in a terminal (nvim, yazi),
 #       get a hidden lyne-<slot>.desktop that opens them through `term`,
 #       named and drawn like the app (the terminal's icon when it has none)
 #   apply-all
-#       apply for every slot with the values of state.json (install, migrations)
+#       apply for every slot with the values of state.json (install,
+#       migrations); slots nobody picked an app for stay as they are
 #   refresh
 #       apply again only the slots that have a lyne-<slot>.desktop, so an
 #       older one gets what this version writes (migrations)
@@ -33,12 +37,23 @@ STATE_FILE="$HOME/.config/quickshell/state.json"
 DEFAULTS_FILE="$DOTS_DIR/.data/quickshell/defaults.json"
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
-# Kept in sync with AppsService.slots
+# AppsService.slots has the same types for the first three, and the first type
+# of each file slot
 declare -A MIMES=(
     [fileManager]="inode/directory"
     [browser]="x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml"
     [editor]="text/plain"
+    [mail]="x-scheme-handler/mailto message/rfc822"
+    [calendar]="text/calendar x-scheme-handler/webcal"
+    [music]="audio/mpeg audio/mp4 audio/x-m4a audio/aac audio/flac audio/x-flac audio/ogg audio/x-vorbis+ogg audio/x-opus+ogg audio/opus audio/vnd.wave audio/x-wav audio/wav audio/x-aiff audio/x-ms-wma audio/x-matroska audio/webm audio/x-ape audio/x-wavpack"
+    [video]="video/mp4 video/x-m4v video/x-matroska video/webm video/quicktime video/vnd.avi video/x-msvideo video/mpeg video/mp2t video/ogg video/x-theora+ogg video/x-flv video/x-ms-wmv video/3gpp video/3gpp2"
+    [photos]="image/png image/jpeg image/gif image/webp image/bmp image/tiff image/svg+xml image/svg+xml-compressed image/avif image/heic image/heif image/jxl image/vnd.microsoft.icon"
+    [pdf]="application/pdf"
 )
+
+# Slots that only open files. Apps differ in what they open, so these take the
+# types the app declares; the rest keep the app they had
+FILE_SLOTS=(mail calendar music video photos pdf)
 
 # Class of the terminals `term --float` opens (a valid GTK app id, for ghostty)
 FLOAT_CLASS="lyne.terminal"
@@ -97,6 +112,19 @@ terminal_icon() {
     [[ -z "$id" ]] && id="$(basename "${command:-kitty}")"
     file="$(desktop_file "${id%% *}")"
     [[ -n "$file" ]] && desktop_key "$file" Icon
+}
+
+# The types of a slot that a .desktop file declares, and always the first one
+# (it was picked for that, and Settings checks it)
+declared_mimes() {
+    local declared mime first=1
+    declared=";$(desktop_key "$1" MimeType);"
+    for mime in $2; do
+        if [[ "$first" == 1 || "$declared" == *";$mime;"* ]]; then
+            echo "$mime"
+        fi
+        first=0
+    done
 }
 
 cmd_term() {
@@ -172,6 +200,9 @@ cmd_apply() {
 
     local mimes="${MIMES[$slot]:-}"
     [[ -z "$mimes" ]] && return 0
+    if [[ -n "$file" && " ${FILE_SLOTS[*]} " == *" $slot "* ]]; then
+        mimes="$(declared_mimes "$file" "$mimes" | paste -sd ' ')"
+    fi
     local target="$id.desktop"
     if [[ -z "$file" || "$terminal" == 1 ]]; then
         write_wrapper "$slot" "$command" "$terminal" "$mimes" "$file"
@@ -185,7 +216,7 @@ cmd_apply() {
 
 cmd_apply_all() {
     local slot
-    for slot in terminal fileManager browser; do
+    for slot in terminal fileManager browser "${FILE_SLOTS[@]}"; do
         cmd_apply "$slot" "$(state_value ".apps.$slot.command")" "$(state_value ".apps.$slot.desktop")"
     done
     cmd_apply editor "$(state_value '.system.editor')"
@@ -193,7 +224,7 @@ cmd_apply_all() {
 
 cmd_refresh() {
     local slot
-    for slot in fileManager browser; do
+    for slot in fileManager browser "${FILE_SLOTS[@]}"; do
         [[ -f "$APPS_DIR/lyne-$slot.desktop" ]] &&
             cmd_apply "$slot" "$(state_value ".apps.$slot.command")" "$(state_value ".apps.$slot.desktop")"
     done
