@@ -112,3 +112,63 @@ phone() { python3 "$PHONE" "$@"; }
     assert_output --partial "/findmyphone org.kde.kdeconnect.device.findmyphone ring"
     assert_output --partial "/clipboard org.kde.kdeconnect.device.clipboard sendClipboard"
 }
+
+@test "pins: a mounted device joins the bookmarks and leaves with its mount" {
+    local marks="$HOME/.config/gtk-3.0/bookmarks" pin="file:///run/abc/storage/emulated/0 Test Phone"
+    mkdir -p "${marks%/*}"
+    printf 'file:///home/me/Downloads Downloads\nfile:///run/abc/storage/emulated/0/DCIM Photos\n' >"$marks"
+    chmod 600 "$marks"
+    cp "$marks" "$BATS_TEST_TMPDIR/before"
+
+    FAKE_MOUNTED=true run phone list --pin
+    assert_success
+    FAKE_MOUNTED=true run phone list --pin
+    run cat "$marks"
+    assert_output "$(cat "$BATS_TEST_TMPDIR/before")
+$pin"
+    assert_equal "$(stat -c %a "$marks")" 600
+
+    run phone list --pin
+    run diff "$BATS_TEST_TMPDIR/before" "$marks"
+    assert_success
+}
+
+@test "pins: one the user made of the same folder is theirs, and stays" {
+    local marks="$HOME/.config/gtk-3.0/bookmarks"
+    mkdir -p "${marks%/*}"
+    echo 'file:///run/abc/storage/emulated/0 My phone' >"$marks"
+    FAKE_MOUNTED=true run phone list --pin
+    run phone unpin
+    assert_success
+    run cat "$marks"
+    assert_output 'file:///run/abc/storage/emulated/0 My phone'
+}
+
+@test "pins: a bookmarks file that is a link stays one" {
+    mkdir -p "$HOME/.config/gtk-3.0" "$HOME/dots"
+    : >"$HOME/dots/bookmarks"
+    ln -s "$HOME/dots/bookmarks" "$HOME/.config/gtk-3.0/bookmarks"
+    FAKE_MOUNTED=true run phone list --pin
+    assert [ -L "$HOME/.config/gtk-3.0/bookmarks" ]
+    run cat "$HOME/dots/bookmarks"
+    assert_output "file:///run/abc/storage/emulated/0 Test Phone"
+}
+
+@test "pins: without --pin nothing is written" {
+    FAKE_MOUNTED=true run phone list
+    assert_success
+    assert [ ! -e "$HOME/.config/gtk-3.0/bookmarks" ]
+}
+
+@test "install: KDE Connect and sshfs under each distro's names" {
+    ln -s "$REPO" "$DOTS_DIR"
+    printf 'ID=fedora\n' >"$LYNE_OS_RELEASE"
+    run "$REPO/quickshell/.config/quickshell/scripts/phone-install.sh"
+    assert_success
+    run cat "$STUB_LOG"
+    assert_output --partial "dnf install -y kde-connect fuse-sshfs"
+    printf 'ID=arch\n' >"$LYNE_OS_RELEASE"
+    run "$REPO/quickshell/.config/quickshell/scripts/phone-install.sh"
+    run cat "$STUB_LOG"
+    assert_output --partial "pacman -S --needed --noconfirm kdeconnect sshfs"
+}

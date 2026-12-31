@@ -84,6 +84,9 @@ qt6-wayland                  fedora  qt6-qtwayland
 qt6-svg                      fedora  qt6-qtsvg
 qt6-imageformats             fedora  qt6-qtimageformats
 zenity                       fedora  zenity
+# Settings › Devices: KDE Connect, and what it mounts a phone with
+kdeconnect                   fedora  kde-connect
+sshfs                        fedora  fuse-sshfs
 python-dbus                  fedora  python3-dbus
 python-gobject               fedora  python3-gobject
 pciutils                     fedora  pciutils

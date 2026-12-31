@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """KDE Connect devices for the shell (PhoneService), over its D-Bus service.
 
-  phone.py list                 paired devices, one JSON array
+  phone.py list [--pin]         paired devices, one JSON array; with --pin the
+                                mounted ones are pinned in the file manager
+  phone.py unpin                takes those pins out
   phone.py send ID URI...       files, folders (zipped first) and web links
   phone.py ring|clipboard ID    ring it, or send it this clipboard
+  phone.py mount ID             mount its files
   phone.py browse ID            mount its files, open them in the file app
   phone.py unmount ID
 
-send, ring, clipboard, browse and unmount print one JSON object per line; the
+send, ring, clipboard, mount, browse and unmount print one JSON object per line; the
 last one has "state" "done" or "failed" (with "error", a code PhoneService
 turns into text).
 
@@ -103,13 +106,57 @@ def read_device(device):
     }
 
 
-def list_devices():
+def list_devices(pin):
     try:
         only_reachable, only_paired = "false", "true"
         devices = call(ROOT, f"{BUS}.daemon", "devices", "bb", only_reachable, only_paired)
     except PhoneError:
         devices = []
-    print(json.dumps([read_device(device) for device in devices]))
+    listed = [read_device(device) for device in devices]
+    print(json.dumps(listed), flush=True)
+    sync_pins({storage_folder(d["id"]): d["name"] for d in listed if d["mounted"]} if pin else {})
+
+
+# --- pins in the file manager ---------------------------------------------------
+
+# GTK's bookmarks: the sidebar of Nautilus, Luciole, Thunar, Nemo and GTK's
+# file dialogs. Dolphin gets the devices from KDE Connect itself
+
+def config_file(variable, default, name):
+    return Path(os.environ.get(variable) or Path.home() / default, name)
+
+
+def sync_pins(folders):
+    """Makes `folders` (path -> name) the only pins of ours. The ones added
+    are remembered, so the user's own are never touched."""
+    record = config_file("XDG_STATE_HOME", ".local/state", "lyne/phone-pins.json")
+    # The file itself when it's a link into someone's dotfiles
+    bookmarks = config_file("XDG_CONFIG_HOME", ".config", "gtk-3.0/bookmarks").resolve()
+    ours = json.loads(record.read_text()) if record.exists() else []
+    if not ours and not folders:
+        return
+
+    wanted = {Path(folder).as_uri(): name for folder, name in folders.items()}
+    lines = bookmarks.read_text().splitlines() if bookmarks.exists() else []
+    pinned = {line.split(" ", 1)[0] for line in lines}
+    kept = [line for line in lines if (uri := line.split(" ", 1)[0]) not in ours or uri in wanted]
+    added = {uri: name for uri, name in wanted.items() if uri not in pinned}
+
+    # Before the bookmarks: a pin without a record would stay forever
+    write_file(record, json.dumps([uri for uri in wanted if uri in ours or uri in added]))
+    updated = kept + [f"{uri} {name}" for uri, name in added.items()]
+    if updated != lines:
+        write_file(bookmarks, "".join(line + "\n" for line in updated))
+
+
+def write_file(path, text):
+    """Replaces the file in one step, keeping its permissions."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    draft = path.with_name(f".{path.name}.lyne")
+    draft.write_text(text)
+    if path.exists():
+        shutil.copymode(path, draft)
+    draft.replace(path)
 
 
 # --- send ---------------------------------------------------------------------
@@ -194,19 +241,23 @@ def send(device, uris):
 
 # --- the other actions --------------------------------------------------------
 
-def browse_folder(folders):
-    """Where to open: the phone's own storage before an SD card, and the
+def storage_folder(device):
+    """A mounted device's files: its own storage before an SD card, and the
     whole of it before one folder in it."""
+    folders = list(device_call(device, "sftp", "getDirectories"))
+    if not folders:
+        return device_call(device, "sftp", "mountPoint")
     return min(folders, key=lambda path: ("/emulated/0" not in path, len(path)))
 
 
-def browse(device):
-    mounted = device_call(device, "sftp", "mountAndWait", timeout=MOUNT_TIMEOUT)
-    if not mounted:
+def mount(device):
+    if not device_call(device, "sftp", "mountAndWait", timeout=MOUNT_TIMEOUT):
         raise PhoneError("mount")
-    folders = list(device_call(device, "sftp", "getDirectories"))
-    folder = browse_folder(folders or [device_call(device, "sftp", "mountPoint")])
-    subprocess.Popen(["xdg-open", folder], start_new_session=True,
+
+
+def browse(device):
+    mount(device)
+    subprocess.Popen(["xdg-open", storage_folder(device)], start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     say(state="done")
 
@@ -219,13 +270,20 @@ def act(device, plugin, method):
 def main(args):
     match args:
         case ["list"]:
-            list_devices()
+            list_devices(pin=False)
+        case ["list", "--pin"]:
+            list_devices(pin=True)
+        case ["unpin"]:
+            sync_pins({})
         case ["send", device, *uris] if uris:
             send(device, uris)
         case ["ring", device]:
             act(device, "findmyphone", "ring")
         case ["clipboard", device]:
             act(device, "clipboard", "sendClipboard")
+        case ["mount", device]:
+            mount(device)
+            say(state="done")
         case ["browse", device]:
             browse(device)
         case ["unmount", device]:

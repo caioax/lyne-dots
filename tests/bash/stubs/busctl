@@ -1,7 +1,8 @@
 #!/bin/bash
 # KDE Connect as busctl reaches it, with one device, "abc". Calls that do
 # something are logged; $FAKE_PHONE is "offline" for a device out of reach,
-# "locked" for one that won't share its files. Anything else is the real one
+# "locked" for one that won't share its files; $FAKE_MOUNTED is "true" while
+# they're mounted. Anything else is the real one
 [[ " $* " == *" org.kde.kdeconnect "* ]] || exec /usr/bin/busctl "$@"
 
 args="$*"
@@ -22,7 +23,7 @@ case "$args" in
 *"GetAll s org.kde.kdeconnect.device.connectivity_report")
     answer '{"cellularNetworkType":{"type":"s","data":"5G"},"cellularNetworkStrength":{"type":"i","data":3}}'
     ;;
-*" isMounted") answer false ;;
+*" isMounted") answer "${FAKE_MOUNTED:-false}" ;;
 *" mountAndWait") log && answer "$mount" ;;
 *" getDirectories")
     answer '{"/run/abc/storage/1234-5678":{"type":"s","data":"SD card"},"/run/abc/storage/emulated/0/DCIM/Camera":{"type":"s","data":"Camera"},"/run/abc/storage/emulated/0":{"type":"s","data":"All files"}}'
