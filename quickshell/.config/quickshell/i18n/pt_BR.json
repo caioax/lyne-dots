@@ -161,6 +161,7 @@
     "Picking a profile releases them": "Escolher um perfil os libera",
     "An app": "Um app",
     "Sound": "Som",
+    "Volume": "Volume",
     "Input": "Entrada",
     "%n device": [
         "%n dispositivo",
@@ -966,7 +967,6 @@
     "Hovering keeps it open, scrolling changes the level and a click mutes": "Passar o mouse o mantém aberto, rolar muda o nível e um clique deixa mudo",
     "Duration": "Duração",
     "How long the OSD stays after the last change": "Quanto tempo o OSD fica depois da última mudança",
-    "Volume": "Volume",
     "Maximum volume": "Volume máximo",
     "Above 100% the shell amplifies in software, which can distort; the OSD shows the boost in the warning color": "Acima de 100% o shell amplifica por software, o que pode distorcer; o OSD mostra o reforço na cor de aviso",
     "Volume step": "Passo do volume",

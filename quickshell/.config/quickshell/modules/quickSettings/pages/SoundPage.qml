@@ -3,9 +3,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.services
+import "../../quickSettings/"
 import "../../../components/"
 
-// Default output (sink) and input (source) device selection
+// Volume of the default output and input, then which devices those are
 Item {
     id: root
 
@@ -26,6 +27,17 @@ Item {
             title: I18n.tr("Sound")
             subtitle: AudioService.deviceName(AudioService.sink)
             onBackClicked: root.backRequested()
+        }
+
+        Card {
+            Layout.fillWidth: true
+
+            CardHeader {
+                icon: "\u{f057e}" // md-volume-high
+                title: I18n.tr("Volume")
+            }
+
+            VolumeSliders {}
         }
 
         DeviceSection {
