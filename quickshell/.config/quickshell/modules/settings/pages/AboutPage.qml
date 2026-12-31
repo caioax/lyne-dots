@@ -373,6 +373,43 @@ ColumnLayout {
         }
     }
 
+    // ================= SYSTEM UPDATES =================
+    SettingsGroup {
+        title: I18n.tr("System updates")
+
+        ToggleRow {
+            label: I18n.tr("Show pending updates in the bar")
+            description: SystemUpdateService.failedText !== "" ? SystemUpdateService.failedText : DistroService.fedora ? I18n.tr("A button with the number of dnf and Flatpak updates, and a notification when there are more. Clicking it updates in a terminal") : I18n.tr("A button with the number of pacman, AUR and Flatpak updates, and a notification when there are more. Clicking it updates in a terminal")
+            descriptionColor: SystemUpdateService.failedText !== "" ? Config.warningColor : Config.subtextColor
+            path: "systemUpdates.check"
+        }
+
+        SliderRow {
+            label: I18n.tr("Check every")
+            path: "systemUpdates.intervalHours"
+            enabled: SystemUpdateService.enabled
+            from: 1
+            to: 24
+            format: v => I18n.trn("%n hour", "%n hours", v)
+        }
+
+        SettingRow {
+            id: topgradeRow
+
+            visible: !SystemUpdateService.hasTopgrade
+            label: I18n.tr("Topgrade")
+            description: DistroService.fedora ? I18n.tr("Optional: updating then also covers firmware, npm, mise and more. From the lilay/topgrade COPR, which this enables") : I18n.tr("Optional: updating then also covers firmware, npm, mise and more. Built from the AUR with your AUR helper")
+
+            // md-download
+            ActionButton {
+                icon: "\u{f01da}"
+                text: I18n.tr("Install")
+                baseColor: topgradeRow.controlColor
+                onClicked: SystemUpdateService.installTopgrade()
+            }
+        }
+    }
+
     // ================= SYSTEM =================
     SettingsGroup {
         title: I18n.tr("System")

@@ -128,6 +128,10 @@ playerctl                    fedora  playerctl
 jq                           fedora  jq
 bc                           fedora  bc
 libnotify                    fedora  libnotify
+# dnf counts its own updates (lib/pkg.sh)
+pacman-contrib               skip
+# optional: Settings › About installs it for the bar's update button
+topgrade                     copr:lilay/topgrade  topgrade
 networkmanager               fedora  NetworkManager
 bluez                        fedora  bluez
 bluez-utils                  fedora  bluez
