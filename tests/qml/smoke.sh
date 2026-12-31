@@ -194,7 +194,7 @@ EOF
     local t
     for t in nmcli rfkill brightnessctl ddcutil hyprsunset kitty nvim loginctl zenity \
         awww awww-daemon gsettings systemctl systemd-inhibit pkill killall xdg-open setsid \
-        missioncenter kwriteconfig6 kbuildsycoca6 powerprofilesctl lyne-sddm grim slurp satty \
+        missioncenter hyprpm kwriteconfig6 kbuildsycoca6 powerprofilesctl lyne-sddm grim slurp satty \
         wpctl pactl playerctl bluetoothctl cava dbus-send; do
         printf '#!/bin/bash\necho "%s $*" >>"%s/calls.log"\n' "$t" "$SB" >"$SB/bin/$t"
         chmod +x "$SB/bin/$t"
