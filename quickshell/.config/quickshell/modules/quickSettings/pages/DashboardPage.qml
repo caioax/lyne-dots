@@ -71,6 +71,12 @@ Item {
             }
         }
 
+        // ========== BATTERIES ==========
+        BatteriesCard {
+            visible: count > 0
+            Layout.fillWidth: true
+        }
+
         // ========== SOUND & DISPLAY ==========
         Card {
             Layout.fillWidth: true

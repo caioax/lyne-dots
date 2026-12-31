@@ -42,6 +42,14 @@ Singleton {
     // { percentage (-1 = none), tone, alert } (btBattery.js)
     readonly property var batterySummary: BtBattery.summary(Object.values(_levels))
 
+    // Connected devices with a settled battery, for the Quick Settings rings:
+    // [{ name, icon, level }]
+    readonly property var batteries: connectedDevices.filter(dev => _levels[dev.address] !== undefined).map(dev => ({
+                name: deviceName(dev),
+                icon: getDeviceIcon(dev),
+                level: _levels[dev.address]
+            }))
+
     // Settled battery levels by device address
     property var _levels: ({})
 
