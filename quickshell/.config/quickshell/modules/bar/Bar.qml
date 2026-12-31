@@ -11,6 +11,7 @@ import "../systemMonitor/"
 import "../calendar/"
 import "../dashboard/"
 import "../notifications/"
+import "../phone/"
 
 Scope {
     id: root
@@ -81,6 +82,14 @@ Scope {
                 }
                 width: bar.width
                 height: bar.shown ? Config.barReservedHeight : 1
+            }
+
+            // Outside `slide`: a drag also reaches a bar slid away by auto hide
+            DropZone {
+                screenName: bar.modelData.name
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: Config.barOnBottom ? undefined : parent.top
+                anchors.bottom: Config.barOnBottom ? parent.bottom : undefined
             }
 
             Item {
@@ -217,6 +226,11 @@ Scope {
                     }
 
                     DashboardWindow {
+                        screen: bar.modelData
+                        anchorItem: center
+                    }
+
+                    DropPanel {
                         screen: bar.modelData
                         anchorItem: center
                     }

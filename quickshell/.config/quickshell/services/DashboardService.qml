@@ -33,10 +33,16 @@ Singleton {
         },
         {
             id: "storage",
-            // Short in pt_BR ("Discos"): six tabs share the Opens on row
+            // Short in pt_BR ("Discos"): seven tabs share the Opens on row
             label: I18n.trc("dashboard tab", "Storage"),
             icon: "\u{f02ca}",
             description: I18n.tr("Every mounted drive, with eject for removable ones")
+        },
+        {
+            id: "devices",
+            label: I18n.trc("dashboard tab", "Devices"),
+            icon: "\u{f0121}",
+            description: I18n.tr("Phones and computers paired in KDE Connect; hidden while there are none")
         },
         {
             id: "weather",
@@ -48,7 +54,7 @@ Singleton {
     // Hidden in Settings (at least one always stays)
     readonly property var hiddenTabs: StateService.get("dashboard.hiddenTabs", [])
     readonly property var tabs: {
-        const shown = allTabs.filter(t => !hiddenTabs.includes(t.id));
+        const shown = allTabs.filter(t => !hiddenTabs.includes(t.id) && (t.id !== "devices" || PhoneService.devices.length > 0));
         return shown.length > 0 ? shown : [allTabs[0]];
     }
 

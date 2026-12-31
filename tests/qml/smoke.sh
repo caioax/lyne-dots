@@ -255,11 +255,17 @@ EOF
 #!/bin/bash
 [[ "\$1" == monitor ]] || exec /usr/bin/gdbus "\$@"
 echo "gdbus \$*" >>"$SB/calls.log"
+# KDE Connect's monitor (PhoneService): it runs, then nothing changes
+[[ "\$*" == *org.kde.kdeconnect* ]] && echo "The name org.kde.kdeconnect is owned by :1.1" && exec sleep infinity
 while sleep 0.2; do
     [[ -e "$SB/login1-event" ]] && cat "$SB/login1-event" && rm -f "$SB/login1-event"
 done
 EOF
     chmod +x "$SB/bin/gdbus"
+    # KDE Connect with one phone (the bash tests' stand-in, logging here)
+    sed "s|\${STUB_LOG:-/dev/null}|$SB/calls.log|" "$REPO/tests/bash/stubs/busctl" >"$SB/bin/busctl"
+    printf '#!/bin/bash\n' >"$SB/bin/kdeconnect-cli"
+    chmod +x "$SB/bin/busctl" "$SB/bin/kdeconnect-cli"
 }
 
 # login1 LINE: logind sends that line to the stand-in gdbus monitor
@@ -598,6 +604,19 @@ EOF
         step "dashboard › $id" ipc dashboard open "$id"
     done
     step "dashboard closed" ipc dashboard close
+
+    # KDE Connect: the paired phone in its tab, and the drop panel a drag
+    # opens (opened and dropped on by hand: nothing here can drag)
+    local phone='PhoneService.devices[0]'
+    check "devices › the paired phone is listed" ev_soon "Test Phone 41" "$phone?.name + ' ' + $phone?.battery"
+    check "devices › its tab shows" ev_is true 'DashboardService.hasTab("devices")'
+    step "devices › the drop panel opens" ev 'PhoneService.openDrop(Quickshell.screens[0].name); "ok"'
+    check "devices › the drop panel is on screen" ev_soon true 'WindowManagerService.activeModules["PhoneDrop"] === true'
+    : >"$SB/pick/smoke drop.txt"
+    step "devices › a file dropped on the phone" ev 'PhoneService.sendDropped(PhoneService.devices[0], "file://'"$SB"'/pick/smoke%20drop.txt\r\n") ? "ok" : "ERROR refused"'
+    check "devices › it is handed over" grep -q "shareUrls as 1 file://$SB/pick/smoke%20drop.txt" "$SB/calls.log"
+    check "devices › then the panel closes" ev_soon "" 'PhoneService.dropScreen'
+    check "devices › plain text is refused" ev_is false 'PhoneService.sendDropped(PhoneService.devices[0], "some text")'
 
     for id in $(list 'Object.keys(QuickSettingsService.pages).filter(k => k !== "")'); do
         step "quick settings › $id" ipc quicksettings open "$id"

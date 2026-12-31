@@ -41,6 +41,10 @@ ColumnLayout {
                     value: "storage"
                 },
                 {
+                    label: I18n.trc("dashboard tab", "Devices"),
+                    value: "devices"
+                },
+                {
                     label: I18n.tr("Weather"),
                     value: "weather"
                 }
@@ -70,7 +74,22 @@ ColumnLayout {
         }
 
         TabRow {
+            tabId: "devices"
+        }
+
+        TabRow {
             tabId: "weather"
+        }
+    }
+
+    SettingsGroup {
+        title: I18n.tr("Devices")
+
+        ToggleRow {
+            label: I18n.tr("Drop panel")
+            description: PhoneService.installed ? I18n.tr("Drag files, folders or links to the middle of the bar to send them to a device paired in KDE Connect") : I18n.tr("KDE Connect isn't installed")
+            path: "phone.dropPanel"
+            enabled: PhoneService.installed
         }
     }
 

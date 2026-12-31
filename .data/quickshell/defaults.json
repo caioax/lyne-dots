@@ -138,6 +138,9 @@
     "swipeTabs": true,
         "holidays": "auto"
     },
+    "phone": {
+        "dropPanel": true
+    },
     "opacity": {
         "background": 0.9
     },
