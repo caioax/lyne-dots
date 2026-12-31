@@ -90,24 +90,7 @@ Item {
                 }
             }
 
-            QsSlider {
-                icon: AudioService.systemIcon
-                value: AudioService.volume
-                to: AudioService.maxVolume
-                stepSize: AudioService.volumeStep
-                fillColor: AudioService.muted ? Config.surface3Color : Config.accentColor
-                onMoved: val => AudioService.setVolume(val)
-                onIconClicked: AudioService.toggleMute()
-            }
-
-            QsSlider {
-                visible: AudioService.sourceReady
-                icon: AudioService.sourceIcon
-                value: AudioService.sourceVolume
-                fillColor: AudioService.sourceMuted ? Config.surface3Color : Config.accentColor
-                onMoved: val => AudioService.setSourceVolume(val)
-                onIconClicked: AudioService.toggleSourceMute()
-            }
+            VolumeSliders {}
 
             // Brightness (brightness.quickSettings): the focused monitor with
             // a chip that cycles through the others, or one slider per
