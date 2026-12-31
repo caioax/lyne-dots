@@ -617,6 +617,16 @@ EOF
     check "devices › it is handed over" grep -q "shareUrls as 1 file://$SB/pick/smoke%20drop.txt" "$SB/calls.log"
     check "devices › then the panel closes" ev_soon "" 'PhoneService.dropScreen'
     check "devices › plain text is refused" ev_is false 'PhoneService.sendDropped(PhoneService.devices[0], "some text")'
+    # In the file manager: mounted once, and again only after it reconnects
+    step "devices › show in the file manager" ev 'StateService.set("phone.fileManager", true); "ok"'
+    check "devices › it gets mounted" grep -q "sftp mountAndWait" "$SB/calls.log"
+    ev 'PhoneService.refresh(); "ok"' >/dev/null
+    sleep 1
+    check "devices › only once" test "$(grep -c "sftp mountAndWait" "$SB/calls.log")" -eq 1
+    step "devices › turned off" ev 'StateService.set("phone.enabled", false); "ok"'
+    check "devices › nothing left in the shell" ev_soon false 'DashboardService.hasTab("devices") || PhoneService.dropEnabled'
+    step "devices › turned on again" ev 'StateService.set("phone.fileManager", false); StateService.set("phone.enabled", true); "ok"'
+    check "devices › the phone is back" ev_soon true 'DashboardService.hasTab("devices")'
 
     for id in $(list 'Object.keys(QuickSettingsService.pages).filter(k => k !== "")'); do
         step "quick settings › $id" ipc quicksettings open "$id"

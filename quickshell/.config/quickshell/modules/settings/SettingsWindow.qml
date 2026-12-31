@@ -63,6 +63,7 @@ FloatingWindow {
             brightness: brightnessPage,
             powerProfiles: powerProfilesPage,
             apps: appsPage,
+            devices: devicesPage,
             autostart: autostartPage,
             profile: profilePage,
             about: aboutPage
@@ -359,6 +360,11 @@ FloatingWindow {
     Component {
         id: appsPage
         AppsPage {}
+    }
+
+    Component {
+        id: devicesPage
+        DevicesPage {}
     }
 
     Component {

@@ -139,7 +139,9 @@
         "holidays": "auto"
     },
     "phone": {
-        "dropPanel": true
+        "enabled": true,
+        "dropPanel": true,
+        "fileManager": false
     },
     "opacity": {
         "background": 0.9

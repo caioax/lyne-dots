@@ -219,6 +219,13 @@ Singleton {
             category: "System"
         },
         {
+            id: "devices",
+            label: I18n.noop("Devices"),
+            icon: "\u{f0121}",
+            description: I18n.noop("Phones, tablets and computers through KDE Connect: sending files and browsing theirs"),
+            category: "System"
+        },
+        {
             id: "autostart",
             label: I18n.noop("Autostart"),
             icon: "\u{f14de}",

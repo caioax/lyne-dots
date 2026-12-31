@@ -9,7 +9,8 @@ import "phone.js" as Lib
 // Phones, tablets and computers paired in KDE Connect: the dashboard's
 // Devices tab, and the panel that opens under the bar while something is
 // dragged over its center (modules/phone). scripts/phone.py talks to KDE
-// Connect; without it installed nothing here runs or shows
+// Connect; without it installed, or turned off in Settings › Devices, nothing
+// here runs or shows
 Singleton {
     id: root
 
@@ -19,6 +20,7 @@ Singleton {
     readonly property var devices: Lib.byRecent(_devices, _recent)
     property var _devices: []
     readonly property bool installed: binaries.installed["kdeconnect-cli"] === true
+    readonly property bool active: installed && !StateService.isLoading && StateService.get("phone.enabled", true)
 
     // Device id -> { action, state, text }: what an action on it is doing or
     // how it ended, for a few seconds. state: "busy", "done" or "failed"
@@ -52,7 +54,7 @@ Singleton {
     // the panel, so the panel waits a moment before it closes
     property int _holds: 0
     readonly property int _leaveDelay: 300
-    readonly property int _doneDelay: 2000
+    readonly property int _doneDelay: 1200
     readonly property int _failedDelay: 6000
     // Zipping a big folder takes longer: the result is a notification then
     readonly property int _busyDelay: 4000
@@ -171,8 +173,9 @@ Singleton {
 
     function _finished(device: var, action: string, result: var): void {
         const done = result.state === "done";
-        const text = done ? _doneText(device, action, result) : _errorText(device, result.error);
-        const delay = done ? _doneDelay : _failedDelay;
+        const text = done ? _doneText(action, result) : _errorText(device, result.error);
+        // Names of skipped files take longer to read
+        const delay = done && !(result.skipped?.length > 0) ? _doneDelay : _failedDelay;
 
         _note(device.id, action, done ? "done" : "failed", text);
         noteTimer.createObject(root, {
@@ -192,10 +195,10 @@ Singleton {
     }
 
     // Never "sent": KDE Connect doesn't tell when, or whether, it got there
-    function _doneText(device: var, action: string, result: var): string {
+    function _doneText(action: string, result: var): string {
         if (action !== "send")
             return "";
-        const handed = I18n.tr("Handed to %1", device.name);
+        const handed = I18n.tr("Handed over");
         if (result.skipped.length === 0)
             return handed;
         return handed + " · " + I18n.tr("Skipped: %1", result.skipped.join(", "));
@@ -284,6 +287,64 @@ Singleton {
     }
 
     // ========================================================================
+    // FILE MANAGER
+    // ========================================================================
+
+    // Keeps the devices mounted while they're in reach, and pinned in the
+    // file manager's sidebar (phone.py list --pin)
+    readonly property bool inFileManager: StateService.get("phone.fileManager", false)
+    onInFileManagerChanged: {
+        if (active)
+            refresh();
+    }
+
+    // Ids mounted since they came in reach: once each, so one unmounted by
+    // hand stays that way until it reconnects
+    property var _mounted: []
+
+    function _mountNew(): void {
+        const inReach = _devices.filter(d => d.reachable && d.plugins.includes("sftp"));
+        for (const device of inReach) {
+            if (!device.mounted && !_mounted.includes(device.id))
+                Quickshell.execDetached(["python3", _script, "mount", device.id]);
+        }
+        _mounted = inReach.map(d => d.id);
+    }
+
+    // ========================================================================
+    // INSTALLING
+    // ========================================================================
+
+    property bool installing: false
+
+    // In a terminal, as it asks for sudo; then KDE Connect's app, to pair
+    function install(): void {
+        if (installing)
+            return;
+        installing = true;
+        _openOnceInstalled = true;
+        const script = Qt.resolvedUrl("../scripts/phone-install.sh").toString().replace("file://", "");
+        installProc.command = AppsService.floatingTerminalArgv(["bash", "-c", `"$0"; echo; read -rsn1 -p "Press any key to close"`, script]);
+        installProc.running = true;
+    }
+
+    Process {
+        id: installProc
+        onExited: {
+            root.installing = false;
+            binaries.check(["kdeconnect-cli"]);
+        }
+    }
+
+    // Set by install(), so finding it at the start opens nothing
+    property bool _openOnceInstalled: false
+    onInstalledChanged: {
+        if (installed && _openOnceInstalled)
+            openApp();
+        _openOnceInstalled = false;
+    }
+
+    // ========================================================================
     // KEEPING UP WITH KDE CONNECT
     // ========================================================================
 
@@ -311,21 +372,41 @@ Singleton {
     Timer {
         id: refreshTimer
         interval: 300
-        onTriggered: listProc.run(["python3", root._script, "list"])
+        onTriggered: {
+            if (root.active)
+                listProc.run(["python3", root._script, "list", ...(root.inFileManager ? ["--pin"] : [])]);
+        }
     }
 
     QueuedProcess {
         id: listProc
         stdout: StdioCollector {
-            onStreamFinished: root._devices = Lib.parseDevices(text)
+            onStreamFinished: {
+                if (!root.active)
+                    return;
+                root._devices = Lib.parseDevices(text);
+                if (root.inFileManager)
+                    root._mountNew();
+                else
+                    root._mounted = [];
+            }
         }
+    }
+
+    onActiveChanged: {
+        monitorProc.running = active;
+        if (active)
+            return;
+        closeDrop();
+        _devices = [];
+        _mounted = [];
+        Quickshell.execDetached(["python3", _script, "unpin"]);
     }
 
     // Its first line says whether KDE Connect runs, which reads the list.
     // setpriv --pdeathsig ends it with the shell
     Process {
         id: monitorProc
-        running: root.installed
         command: ["setpriv", "--pdeathsig", "TERM", "--", "gdbus", "monitor", "--session", "--dest", "org.kde.kdeconnect"]
         stdout: SplitParser {
             onRead: line => {
@@ -333,12 +414,15 @@ Singleton {
                     root.refresh();
             }
         }
-        onExited: restartTimer.start()
+        onExited: {
+            if (root.active)
+                restartTimer.start();
+        }
     }
 
     Timer {
         id: restartTimer
         interval: 5000
-        onTriggered: monitorProc.running = root.installed
+        onTriggered: monitorProc.running = root.active
     }
 }
