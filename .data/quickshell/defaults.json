@@ -355,5 +355,11 @@
         "channel": "stable",
         "notify": true,
         "notified": ""
+    },
+    "systemUpdates": {
+        "check": false,
+        "intervalHours": 6,
+        "notified": 0,
+        "notifiedKeys": ""
     }
 }

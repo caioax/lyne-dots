@@ -240,6 +240,8 @@ Scope {
                             visible: TrayService.hasItems
                         }
 
+                        SystemUpdateButton {}
+
                         QuickSettingsButton {}
 
                         NotificationButton {}
