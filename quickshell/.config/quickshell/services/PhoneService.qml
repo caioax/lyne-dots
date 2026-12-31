@@ -22,9 +22,11 @@ Singleton {
     readonly property bool installed: binaries.installed["kdeconnect-cli"] === true
     readonly property bool active: installed && !StateService.isLoading && StateService.get("phone.enabled", true)
 
-    // Device id -> { action, state, text }: what an action on it is doing or
+    // Device id -> { action, state, text, serial }: what an action on it is doing or
     // how it ended, for a few seconds. state: "busy", "done" or "failed"
     property var notes: ({})
+    // Tells a timer whether its note is still the one shown
+    property int _noteSerial: 0
 
     function deviceIcon(type: string): string {
         return Lib.deviceIcon(type);
@@ -158,13 +160,14 @@ Singleton {
         copy[id] = {
             action,
             state,
-            text
+            text,
+            serial: ++_noteSerial
         };
         notes = copy;
     }
 
-    function _clearNote(id: string, note: var): void {
-        if (notes[id] !== note)
+    function _clearNote(id: string, serial: int): void {
+        if (notes[id]?.serial !== serial)
             return;
         const copy = Object.assign({}, notes);
         delete copy[id];
@@ -180,7 +183,7 @@ Singleton {
         _note(device.id, action, done ? "done" : "failed", text);
         noteTimer.createObject(root, {
             deviceId: device.id,
-            note: notes[device.id],
+            serial: notes[device.id].serial,
             interval: delay
         });
 
@@ -256,11 +259,11 @@ Singleton {
             id: timer
 
             required property string deviceId
-            required property var note
+            required property int serial
 
             running: true
             onTriggered: {
-                root._clearNote(deviceId, note);
+                root._clearNote(deviceId, serial);
                 timer.destroy();
             }
         }

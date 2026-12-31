@@ -616,6 +616,7 @@ EOF
     step "devices › a file dropped on the phone" ev 'PhoneService.sendDropped(PhoneService.devices[0], "file://'"$SB"'/pick/smoke%20drop.txt\r\n") ? "ok" : "ERROR refused"'
     check "devices › it is handed over" grep -q "shareUrls as 1 file://$SB/pick/smoke%20drop.txt" "$SB/calls.log"
     check "devices › then the panel closes" ev_soon "" 'PhoneService.dropScreen'
+    check "devices › and its message goes away" ev_soon 0 'Object.keys(PhoneService.notes).length'
     check "devices › plain text is refused" ev_is false 'PhoneService.sendDropped(PhoneService.devices[0], "some text")'
     # In the file manager: mounted once, and again only after it reconnects
     step "devices › show in the file manager" ev 'StateService.set("phone.fileManager", true); "ok"'
