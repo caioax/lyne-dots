@@ -1,0 +1,31 @@
+#!/bin/bash
+# KDE Connect as busctl reaches it, with one device, "abc". Calls that do
+# something are logged; $FAKE_PHONE is "offline" for a device out of reach,
+# "locked" for one that won't share its files. Anything else is the real one
+[[ " $* " == *" org.kde.kdeconnect "* ]] || exec /usr/bin/busctl "$@"
+
+args="$*"
+reachable=true mount=true
+[[ "${FAKE_PHONE:-}" == offline ]] && reachable=false
+[[ "${FAKE_PHONE:-}" == locked ]] && mount=false
+log() { echo "busctl ${args#*call org.kde.kdeconnect }" >>"${STUB_LOG:-/dev/null}"; }
+answer() { printf '{"type":"x","data":[%s]}\n' "$1"; }
+
+case "$args" in
+*".daemon devices "*) answer '["abc"]' ;;
+*"GetAll s org.kde.kdeconnect.device")
+    answer '{"name":{"type":"s","data":"Test Phone"},"type":{"type":"s","data":"phone"},"isReachable":{"type":"b","data":'"$reachable"'},"supportedPlugins":{"type":"as","data":["kdeconnect_share","kdeconnect_sftp","kdeconnect_clipboard","kdeconnect_findmyphone"]}}'
+    ;;
+*"GetAll s org.kde.kdeconnect.device.battery")
+    answer '{"charge":{"type":"i","data":41},"hasBattery":{"type":"b","data":true},"isCharging":{"type":"b","data":true}}'
+    ;;
+*"GetAll s org.kde.kdeconnect.device.connectivity_report")
+    answer '{"cellularNetworkType":{"type":"s","data":"5G"},"cellularNetworkStrength":{"type":"i","data":3}}'
+    ;;
+*" isMounted") answer false ;;
+*" mountAndWait") log && answer "$mount" ;;
+*" getDirectories")
+    answer '{"/run/abc/storage/1234-5678":{"type":"s","data":"SD card"},"/run/abc/storage/emulated/0/DCIM/Camera":{"type":"s","data":"Camera"},"/run/abc/storage/emulated/0":{"type":"s","data":"All files"}}'
+    ;;
+*) log && printf '{}\n' ;;
+esac
