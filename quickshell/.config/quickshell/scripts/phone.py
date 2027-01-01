@@ -14,9 +14,10 @@ send, ring, clipboard, mount, browse and unmount print one JSON object per line;
 last one has "state" "done" or "failed" (with "error", a code PhoneService
 turns into text).
 
-KDE Connect's share call returns nothing, not even for a file it can't read,
-and never says when a transfer ends. So what can't be sent is left out here,
-"done" only means handed over, and zipped folders stay in the cache for a day.
+KDE Connect's share call returns nothing, not even for a file it can't read.
+So what can't be sent is left out here, "done" only means handed over (how the
+transfer goes is phone-transfers.py's), and zipped folders stay in the cache
+for a day.
 """
 
 import json

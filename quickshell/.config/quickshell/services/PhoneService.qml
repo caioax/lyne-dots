@@ -197,7 +197,8 @@ Singleton {
         refresh();
     }
 
-    // Never "sent": KDE Connect doesn't tell when, or whether, it got there
+    // Never "sent": it only starts here. A slow or failed transfer gets a
+    // notification (scripts/phone-transfers.py)
     function _doneText(action: string, result: var): string {
         if (action !== "send")
             return "";
@@ -286,6 +287,33 @@ Singleton {
                 if (uris.length > 0)
                     root.send(picker.device, uris);
             }
+        }
+    }
+
+    // ========================================================================
+    // TRANSFERS
+    // ========================================================================
+
+    // Notifies of files received, and of transfers that take long or fail.
+    // Ends by itself on a desktop that already shows them (Plasma's service).
+    // The system's python: python-dbus and python-gobject are installed there
+    Process {
+        readonly property var texts: ({
+                FILES: I18n.tr("%1 files"),
+                RECEIVING: I18n.tr("Receiving from %1"),
+                RECEIVED: I18n.tr("Received from %1"),
+                NOT_RECEIVED: I18n.tr("Couldn't receive from %1"),
+                SENT: I18n.tr("Sent"),
+                NOT_SENT: I18n.tr("Couldn't send"),
+                CANCEL: I18n.tr("Cancel"),
+                OPEN: I18n.tr("Open"),
+                FOLDER: I18n.tr("Open folder")
+            })
+
+        running: root.active
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "env", ...Object.keys(texts).map(k => "LYNE_T_" + k + "=" + texts[k]), "/usr/bin/python3", Qt.resolvedUrl("../scripts/phone-transfers.py").toString().replace("file://", "")]
+        stderr: SplitParser {
+            onRead: line => console.warn("[PhoneTransfers] " + line)
         }
     }
 
