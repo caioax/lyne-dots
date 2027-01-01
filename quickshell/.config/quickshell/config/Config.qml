@@ -307,7 +307,7 @@ Singleton {
     // Per style (OsdService.positions): pill bottom|top, vertical right|left,
     // card center|bottom, attached bar|opposite
     readonly property string osdPosition: getState("osd.position", "bottom")
-    // "focused" | "all"
+    // "focused" | "primary" (monitors.primary, else the focused one) | "all"
     readonly property string osdMonitor: getState("osd.monitor", "focused")
     readonly property int osdTimeout: getState("osd.timeout", 1500)
     // "shortcuts" (only the volume/brightness keys) | "any" (every change)

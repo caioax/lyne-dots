@@ -13,12 +13,12 @@ import "../../components/osd/"
 Scope {
     id: root
 
-    // Focused monitor when it opened, or every monitor (osd.monitor)
+    // The monitor it opened on, or every monitor (osd.monitor)
     readonly property var screens: {
         if (Config.osdMonitor === "all")
             return Quickshell.screens;
-        const focused = Quickshell.screens.filter(s => s.name === OsdService.screenName);
-        return focused.length > 0 ? focused : [Quickshell.screens[0]];
+        const opened = Quickshell.screens.filter(s => s.name === OsdService.screenName);
+        return opened.length > 0 ? opened : [Quickshell.screens[0]];
     }
 
     Variants {

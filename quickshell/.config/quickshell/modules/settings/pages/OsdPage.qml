@@ -156,13 +156,18 @@ ColumnLayout {
 
         SelectRow {
             label: I18n.tr("Monitor")
-            description: I18n.tr("Where the OSD shows up")
+            description: Config.osdMonitor === "primary" ? I18n.tr("The primary monitor from Settings › Monitors, or the focused one when none is set or it's unplugged") : I18n.tr("Where the OSD shows up")
             path: "osd.monitor"
             options: [
                 {
                     label: I18n.tr("Focused"),
                     icon: "\u{f0379}",
                     value: "focused"
+                },
+                {
+                    label: I18n.tr("Primary"),
+                    icon: "\u{f0ddc}",
+                    value: "primary"
                 },
                 {
                     label: I18n.tr("All"),

@@ -706,6 +706,11 @@ EOF
     if ev_soon true 'Quickshell.screens.some(s => s.name === "SMOKE-2")'; then
         nested dispatch 'hl.dsp.cursor.move({ x = 2400, y = 500 })' >/dev/null
         check "power › the cursor on the second one" ev_soon SMOKE-2 'Hyprland.focusedMonitor.name'
+        step "osd › on the focused monitor" ev "OsdService.hide(); OsdService.show('volume'); 'ok'"
+        check "osd › it opens where the cursor is" ev_is SMOKE-2 'OsdService.screenName'
+        step "osd › on the primary monitor" ev "OsdService.hide(); StateService.set('osd.monitor', 'primary'); OsdService.show('volume'); 'ok'"
+        check "osd › it opens on the primary one" ev_is "$mon" 'OsdService.screenName'
+        step "osd › back to the focused one" ev "OsdService.hide(); StateService.set('osd.monitor', 'focused'); 'ok'"
         step "power › opened from the second monitor" ipc power open
         check "power › the menu stays on the primary one" ev_is "$mon" 'PowerService.screen'
         press Down

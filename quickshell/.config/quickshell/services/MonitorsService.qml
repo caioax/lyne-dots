@@ -33,7 +33,8 @@ Singleton {
 
     readonly property var savedRules: StateService.get("monitors.rules", [])
     // monitors.primary (Settings › Monitors › Primary monitor): the lock's
-    // password field and the power menu; "" = the focused monitor
+    // password field, the power menu and the OSD if osd.monitor says so;
+    // "" = the focused monitor
     readonly property string primary: StateService.get("monitors.primary", "")
 
     // The primary monitor when connected, else the focused one
