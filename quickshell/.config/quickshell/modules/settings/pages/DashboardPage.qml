@@ -41,6 +41,10 @@ ColumnLayout {
                     value: "storage"
                 },
                 {
+                    label: I18n.trc("dashboard tab", "Devices"),
+                    value: "devices"
+                },
+                {
                     label: I18n.tr("Weather"),
                     value: "weather"
                 }
@@ -67,6 +71,10 @@ ColumnLayout {
 
         TabRow {
             tabId: "storage"
+        }
+
+        TabRow {
+            tabId: "devices"
         }
 
         TabRow {

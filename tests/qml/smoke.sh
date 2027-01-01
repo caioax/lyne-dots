@@ -255,11 +255,19 @@ EOF
 #!/bin/bash
 [[ "\$1" == monitor ]] || exec /usr/bin/gdbus "\$@"
 echo "gdbus \$*" >>"$SB/calls.log"
+# KDE Connect's monitor (PhoneService): it runs, then nothing changes
+[[ "\$*" == *org.kde.kdeconnect* ]] && echo "The name org.kde.kdeconnect is owned by :1.1" && exec sleep infinity
 while sleep 0.2; do
     [[ -e "$SB/login1-event" ]] && cat "$SB/login1-event" && rm -f "$SB/login1-event"
 done
 EOF
     chmod +x "$SB/bin/gdbus"
+    # KDE Connect with one phone (the bash tests' stand-in, logging here)
+    sed "s|\${STUB_LOG:-/dev/null}|$SB/calls.log|" "$REPO/tests/bash/stubs/busctl" >"$SB/bin/busctl"
+    # Out of reach while $SB/phone-offline exists
+    sed -i "2i [[ -e '$SB/phone-offline' ]] && FAKE_PHONE=offline" "$SB/bin/busctl"
+    printf '#!/bin/bash\n' >"$SB/bin/kdeconnect-cli"
+    chmod +x "$SB/bin/busctl" "$SB/bin/kdeconnect-cli"
 }
 
 # login1 LINE: logind sends that line to the stand-in gdbus monitor
@@ -598,6 +606,38 @@ EOF
         step "dashboard › $id" ipc dashboard open "$id"
     done
     step "dashboard closed" ipc dashboard close
+
+    # KDE Connect: the paired phone in its tab, and the drop panel a drag
+    # opens (opened and dropped on by hand: nothing here can drag)
+    local phone='PhoneService.devices[0]'
+    check "devices › the paired phone is listed" ev_soon "Test Phone 41" "$phone?.name + ' ' + $phone?.battery"
+    check "devices › its tab shows" ev_is true 'DashboardService.hasTab("devices")'
+    step "devices › the drop panel opens" ev 'PhoneService.openDrop(Quickshell.screens[0].name); "ok"'
+    check "devices › the drop panel is on screen" ev_soon true 'WindowManagerService.activeModules["PhoneDrop"] === true'
+    : >"$SB/pick/smoke drop.txt"
+    step "devices › a file dropped on the phone" ev 'PhoneService.sendDropped(PhoneService.devices[0], "file://'"$SB"'/pick/smoke%20drop.txt\r\n") ? "ok" : "ERROR refused"'
+    check "devices › it is handed over" grep -q "shareUrls as 1 file://$SB/pick/smoke%20drop.txt" "$SB/calls.log"
+    check "devices › then the panel closes" ev_soon "" 'PhoneService.dropScreen'
+    check "devices › and its message goes away" ev_soon 0 'Object.keys(PhoneService.notes).length'
+    check "devices › plain text is refused" ev_is false 'PhoneService.sendDropped(PhoneService.devices[0], "some text")'
+    # The OSD says when it leaves and comes back
+    local osd_phone='[OsdService.kind, OsdService.label, OsdService.peerConnected].join("|")'
+    : >"$SB/phone-offline"
+    step "devices › the phone leaves" ev 'PhoneService.refresh(); "ok"'
+    check "devices › the OSD says it left" ev_soon "phone|Test Phone|false" "$osd_phone"
+    rm "$SB/phone-offline"
+    step "devices › the phone comes back" ev 'PhoneService.refresh(); "ok"'
+    check "devices › the OSD says it's back" ev_soon "phone|Test Phone|true" "$osd_phone"
+    # In the file manager: mounted once, and again only after it reconnects
+    step "devices › show in the file manager" ev 'StateService.set("phone.fileManager", true); "ok"'
+    check "devices › it gets mounted" grep -q "sftp mountAndWait" "$SB/calls.log"
+    ev 'PhoneService.refresh(); "ok"' >/dev/null
+    sleep 1
+    check "devices › only once" test "$(grep -c "sftp mountAndWait" "$SB/calls.log")" -eq 1
+    step "devices › turned off" ev 'StateService.set("phone.enabled", false); "ok"'
+    check "devices › nothing left in the shell" ev_soon false 'DashboardService.hasTab("devices") || PhoneService.dropEnabled'
+    step "devices › turned on again" ev 'StateService.set("phone.fileManager", false); StateService.set("phone.enabled", true); "ok"'
+    check "devices › the phone is back" ev_soon true 'DashboardService.hasTab("devices")'
 
     for id in $(list 'Object.keys(QuickSettingsService.pages).filter(k => k !== "")'); do
         step "quick settings › $id" ipc quicksettings open "$id"

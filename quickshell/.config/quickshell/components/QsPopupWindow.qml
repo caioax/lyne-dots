@@ -28,6 +28,10 @@ PanelWindow {
     // opened from its content takes the grab); call regrab() afterwards
     property bool holdOpen: false
 
+    // Opened by a drag: takes neither the keyboard nor the focus grab, which
+    // would end the drag. Its owner closes it
+    property bool passive: false
+
     signal closing
 
     readonly property int screenMargin: 5
@@ -39,7 +43,7 @@ PanelWindow {
     // Attached: blur like the bar (wallpaper only) so both share one tint
     WlrLayershell.namespace: attached ? "qs_attached" : "qs_modules"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: passive ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     WlrLayershell.exclusiveZone: -1
 
     readonly property bool anchored: anchorItem !== null
@@ -171,7 +175,7 @@ PanelWindow {
     DelayedFocusGrab {
         id: focusGrab
         windows: [root]
-        wanted: root.visible && !root.isClosing
+        wanted: root.visible && !root.isClosing && !root.passive
         onTaken: frame.forceActiveFocus()
         onCleared: {
             if (!root.holdOpen)

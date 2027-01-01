@@ -138,6 +138,11 @@
     "swipeTabs": true,
         "holidays": "auto"
     },
+    "phone": {
+        "enabled": true,
+        "dropPanel": true,
+        "fileManager": false
+    },
     "opacity": {
         "background": 0.9
     },
@@ -314,7 +319,8 @@
         "device": true,
         "layout": true,
         "tiling": true,
-        "bluetooth": true
+        "bluetooth": true,
+        "phone": true
     },
     "audio": {
         "maxVolume": 100,
