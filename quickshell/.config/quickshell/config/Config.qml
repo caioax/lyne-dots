@@ -320,6 +320,7 @@ Singleton {
     readonly property bool osdLayout: getState("osd.layout", true)
     readonly property bool osdTiling: getState("osd.tiling", true)
     readonly property bool osdBluetooth: getState("osd.bluetooth", true)
+    readonly property bool osdPhone: getState("osd.phone", true)
 
     // ========================================================================
     // BRIGHTNESS

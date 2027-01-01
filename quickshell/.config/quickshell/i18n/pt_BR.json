@@ -983,6 +983,8 @@
     "Cycling the tiling layout (Super + Ctrl + Tab) shows the new one": "Alternar o layout lado a lado (Super + Ctrl + Tab) mostra o novo",
     "Bluetooth devices": "Dispositivos Bluetooth",
     "Connecting or disconnecting a device shows its name, whatever \"Show on\" says": "Conectar ou desconectar um dispositivo mostra o nome dele, seja qual for o \"Mostrar em\"",
+    "KDE Connect devices": "Dispositivos do KDE Connect",
+    "A phone or computer coming in reach or leaving shows its name, whatever \"Show on\" says": "Um celular ou computador que entra ou sai de alcance mostra o nome dele, seja qual for o \"Mostrar em\"",
     "Monitor": "Monitor",
     "Where the OSD shows up": "Onde o OSD aparece",
     "Interactive": "Interativo",

@@ -415,7 +415,10 @@ Singleton {
             onStreamFinished: {
                 if (!root.active)
                     return;
-                root._devices = Lib.parseDevices(text);
+                const listed = Lib.parseDevices(text);
+                for (const device of Lib.reachChanges(root._devices, listed))
+                    OsdService.showPhone(device.name, root.deviceIcon(device.type), device.reachable);
+                root._devices = listed;
                 if (root.inFileManager)
                     root._mountNew();
                 else

@@ -20,6 +20,14 @@ test("dropTargets: only the ones in reach, up to the limit", () => {
     assert.deepStrictEqual(P.dropTargets(devices, 2).map(d => d.id), ["2", "3"]);
 });
 
+test("reachChanges: came or left, not KDE Connect starting, stopping or pairing", () => {
+    const before = [device("1", "A", false), device("2", "B", true), device("3", "C", true)];
+    const after = [device("1", "A", true), device("2", "B", false), device("3", "C", true), device("4", "New", true)];
+    assert.deepStrictEqual(P.reachChanges(before, after).map(d => [d.id, d.reachable]), [["1", true], ["2", false]]);
+    assert.deepStrictEqual(P.reachChanges([], after), []);
+    assert.deepStrictEqual(P.reachChanges(before, []), []);
+});
+
 test("dropTargets: the offline ones when none is in reach", () => {
     assert.deepStrictEqual(P.dropTargets([device("1", "A", false)], 3).map(d => d.id), ["1"]);
 });

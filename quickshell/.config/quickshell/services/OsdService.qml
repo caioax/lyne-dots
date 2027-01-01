@@ -22,7 +22,8 @@ Singleton {
     readonly property bool mapped: shown || exitTimer.running
     // "volume" | "brightness" | "mic" | "device" (the output changed: its
     // name and volume) | "layout" (keyboard) | "tiling" (window layout) |
-    // "bluetooth" (a device connected or disconnected)
+    // "bluetooth" | "phone" (a Bluetooth or KDE Connect device connected or
+    // disconnected)
     property string kind: "volume"
     // Monitor focused when the OSD opened (osd.monitor "focused")
     property string screenName: ""
@@ -55,21 +56,23 @@ Singleton {
     property string tilingName: ""
     property string tilingIcon: ""
     property string tilingBadge: ""
-    // Bluetooth device connected or disconnected (kind "bluetooth"): its
-    // name and kind glyph (BluetoothService.deviceKind)
-    property string btName: ""
-    property string btIcon: ""
-    property bool btConnected: false
+    // Device connected or disconnected (kinds "bluetooth" and "phone"): its
+    // name and glyph
+    readonly property bool isPeer: kind === "bluetooth" || kind === "phone"
+    property string peerName: ""
+    property string peerIcon: ""
+    property bool peerConnected: false
 
     // Name shown instead of the level bar, and the tag in place of the
     // percentage (keyboard and window layouts)
-    readonly property string text: kind === "layout" ? layoutName : kind === "tiling" ? tilingName : kind === "bluetooth" ? btName : ""
-    // Bluetooth: md-bluetooth-connect or md-bluetooth-off, so every style
-    // shows a badge in place of the level
-    readonly property string badge: kind === "layout" ? layoutBadge : kind === "tiling" ? tilingBadge : kind === "bluetooth" ? (btConnected ? "\u{f00b1}" : "\u{f00b2}") : ""
+    readonly property string text: kind === "layout" ? layoutName : kind === "tiling" ? tilingName : isPeer ? peerName : ""
+    // Bluetooth: md-bluetooth-connect or md-bluetooth-off, KDE Connect:
+    // md-link-variant or md-link-variant-off, so every style shows a badge in
+    // place of the level
+    readonly property string badge: kind === "layout" ? layoutBadge : kind === "tiling" ? tilingBadge : kind === "bluetooth" ? (peerConnected ? "\u{f00b1}" : "\u{f00b2}") : kind === "phone" ? (peerConnected ? "\u{f0339}" : "\u{f033a}") : ""
 
     readonly property string label: {
-        if (kind === "layout" || kind === "tiling" || kind === "bluetooth")
+        if (kind === "layout" || kind === "tiling" || isPeer)
             return text;
         if (kind === "brightness")
             return monitorName || I18n.tr("Brightness");
@@ -89,8 +92,8 @@ Singleton {
             return I18n.tr("Keyboard layout");
         if (kind === "tiling")
             return I18n.tr("Window layout");
-        if (kind === "bluetooth")
-            return btConnected ? I18n.tr("Connected") : I18n.tr("Disconnected");
+        if (isPeer)
+            return peerConnected ? I18n.tr("Connected") : I18n.tr("Disconnected");
         return "";
     }
 
@@ -99,8 +102,8 @@ Singleton {
             return "\u{f030c}"; // md-keyboard
         if (kind === "tiling")
             return tilingIcon;
-        if (kind === "bluetooth")
-            return btIcon;
+        if (isPeer)
+            return peerIcon;
         if (kind === "mic")
             return AudioService.sourceIcon;
         if (kind === "device")
@@ -150,7 +153,7 @@ Singleton {
     // ========================================================================
 
     function show(kind: string) {
-        if ((kind === "mic" && !Config.osdMic) || (kind === "device" && !Config.osdDevice) || (kind === "layout" && !Config.osdLayout) || (kind === "tiling" && !Config.osdTiling) || (kind === "bluetooth" && !Config.osdBluetooth))
+        if ((kind === "mic" && !Config.osdMic) || (kind === "device" && !Config.osdDevice) || (kind === "layout" && !Config.osdLayout) || (kind === "tiling" && !Config.osdTiling) || (kind === "bluetooth" && !Config.osdBluetooth) || (kind === "phone" && !Config.osdPhone))
             return;
         root.kind = kind;
         if (!root.shown)
@@ -187,18 +190,27 @@ Singleton {
     // A Bluetooth device connected or disconnected (osd.bluetooth), also
     // while Quick Settings is open; not while the shell starts
     function showBluetooth(name: string, icon: string, connected: bool) {
+        _showPeer("bluetooth", name, icon, connected);
+    }
+
+    // The same for a KDE Connect device (osd.phone)
+    function showPhone(name: string, icon: string, connected: bool) {
+        _showPeer("phone", name, icon, connected);
+    }
+
+    function _showPeer(kind: string, name: string, icon: string, connected: bool) {
         if (armTimer.running)
             return;
-        btName = name;
-        btIcon = icon;
-        btConnected = connected;
-        show("bluetooth");
+        peerName = name;
+        peerIcon = icon;
+        peerConnected = connected;
+        show(kind);
     }
 
     // Wheel on the OSD: steps the level it shows (the layout for "layout"
-    // and "tiling"; nothing for "bluetooth")
+    // and "tiling"; nothing for a device)
     function adjust(steps: int) {
-        if (root.kind === "bluetooth")
+        if (root.isPeer)
             return;
         if (root.kind === "layout") {
             KeyboardService.switchLayout(steps > 0 ? "next" : "prev");

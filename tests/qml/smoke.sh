@@ -264,6 +264,8 @@ EOF
     chmod +x "$SB/bin/gdbus"
     # KDE Connect with one phone (the bash tests' stand-in, logging here)
     sed "s|\${STUB_LOG:-/dev/null}|$SB/calls.log|" "$REPO/tests/bash/stubs/busctl" >"$SB/bin/busctl"
+    # Out of reach while $SB/phone-offline exists
+    sed -i "2i [[ -e '$SB/phone-offline' ]] && FAKE_PHONE=offline" "$SB/bin/busctl"
     printf '#!/bin/bash\n' >"$SB/bin/kdeconnect-cli"
     chmod +x "$SB/bin/busctl" "$SB/bin/kdeconnect-cli"
 }
@@ -618,6 +620,14 @@ EOF
     check "devices › then the panel closes" ev_soon "" 'PhoneService.dropScreen'
     check "devices › and its message goes away" ev_soon 0 'Object.keys(PhoneService.notes).length'
     check "devices › plain text is refused" ev_is false 'PhoneService.sendDropped(PhoneService.devices[0], "some text")'
+    # The OSD says when it leaves and comes back
+    local osd_phone='[OsdService.kind, OsdService.label, OsdService.peerConnected].join("|")'
+    : >"$SB/phone-offline"
+    step "devices › the phone leaves" ev 'PhoneService.refresh(); "ok"'
+    check "devices › the OSD says it left" ev_soon "phone|Test Phone|false" "$osd_phone"
+    rm "$SB/phone-offline"
+    step "devices › the phone comes back" ev 'PhoneService.refresh(); "ok"'
+    check "devices › the OSD says it's back" ev_soon "phone|Test Phone|true" "$osd_phone"
     # In the file manager: mounted once, and again only after it reconnects
     step "devices › show in the file manager" ev 'StateService.set("phone.fileManager", true); "ok"'
     check "devices › it gets mounted" grep -q "sftp mountAndWait" "$SB/calls.log"

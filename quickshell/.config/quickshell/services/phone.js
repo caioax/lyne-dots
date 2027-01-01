@@ -33,6 +33,15 @@ function dropTargets(devices, max) {
     return (reachable.length > 0 ? reachable : devices).slice(0, max);
 }
 
+// The devices that came in reach or left since the last list. One missing from
+// either list doesn't count: KDE Connect just started, stopped or paired it
+function reachChanges(before, after) {
+    return after.filter(device => {
+        const earlier = before.find(d => d.id === device.id);
+        return earlier !== undefined && earlier.reachable !== device.reachable;
+    });
+}
+
 function deviceIcon(type) {
     const icons = {
         phone: "\u{f011c}",

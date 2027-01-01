@@ -154,6 +154,13 @@ ColumnLayout {
             path: "osd.bluetooth"
         }
 
+        ToggleRow {
+            visible: PhoneService.active
+            label: I18n.tr("KDE Connect devices")
+            description: I18n.tr("A phone or computer coming in reach or leaving shows its name, whatever \"Show on\" says")
+            path: "osd.phone"
+        }
+
         SelectRow {
             label: I18n.tr("Monitor")
             description: I18n.tr("Where the OSD shows up")
